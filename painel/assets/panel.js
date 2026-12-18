@@ -1,4 +1,4 @@
-// Moldura do painel: cabeçalho e menu do Arkanno CMS, com os módulos de vendas.
+// Moldura do painel: cabeçalho e menu da VitrineMob, com os módulos de vendas.
 // Cada página chama painel({ ativo, titulo, subtitulo, acoes, modulo }) e preenche #conteudo.
 
 const MENU = [
@@ -17,7 +17,7 @@ const MENU = [
     { label: 'Veículos', icon: 'ri-car-line', href: 'veiculos.html', key: 'veiculos' },
     { label: 'Novo veículo', icon: 'ri-add-circle-line', href: 'veiculo.html', key: 'novo' },
     { title: 'Site' },
-    { label: 'Páginas', icon: 'ri-pages-line', demo: 'Páginas: Início, Estoque, Contato e as demais, montadas no editor visual do Arkanno CMS.' },
+    { label: 'Páginas', icon: 'ri-pages-line', demo: 'Páginas: Início, Estoque, Contato e as demais, montadas no editor visual.' },
     { label: 'Aparência', icon: 'ri-palette-line', demo: 'Aparência: cores, fontes e botões da marca, aplicados ao site inteiro.' },
     { label: 'SEO do site', icon: 'ri-search-eye-line', demo: 'SEO do site: nota por página e por veículo, redirecionamentos e sitemap.' },
     { label: 'Formulários', icon: 'ri-file-list-3-line', demo: 'Formulários: interesse no veículo, avaliação do usado e financiamento, todos ligados à Central de Comércio.' },
@@ -34,7 +34,7 @@ function painel({ ativo, titulo, subtitulo = '', acoes = '', modulo = null }) {
     const conversas = Store.conversas();
     const whats = Object.values(conversas).filter((c) => c.at(-1)?.de === 'cliente').length;
     const badges = { novos, whats };
-    const brand = '<img src="assets/img/arkanno-simbolo.svg" alt="" class="arkanno-symbol"><h3 class="arkanno-name mb-0" aria-label="Arkanno CMS"><img src="assets/img/arkanno-nome-fundo-claro.svg" alt="" class="on-light"><img src="assets/img/arkanno-nome-fundo-escuro.svg" alt="" class="on-dark"><span>CMS</span></h3>';
+    const brand = '<img src="assets/img/vitrinemob-simbolo.svg" alt="" class="vm-symbol"><h3 class="vm-brand" aria-label="VitrineMob Carros"><span class="w">vitrine<b>mob</b></span><span class="t">Carros</span></h3>';
     const itens = MENU.map((m) => {
         if (m.title) return `<li class="pe-menu-title">${m.title}</li>`;
         const on = modOn(m.mod);
@@ -81,7 +81,7 @@ function painel({ ativo, titulo, subtitulo = '', acoes = '', modulo = null }) {
             </div>
             <div id="conteudo"></div>
         </div>
-        <footer class="footer"><div class="container-fluid"><div class="d-flex justify-content-between align-items-center gap-2 fs-13"><span>Arkanno CMS · módulos VitrineMob</span><span class="text-muted d-none d-sm-block">Todos os dados desta loja ficam neste site.</span></div></div></footer>
+        <footer class="footer"><div class="container-fluid"><div class="d-flex justify-content-between align-items-center gap-2 fs-13"><span>VitrineMob Carros · painel da loja</span><span class="text-muted d-none d-sm-block">Todos os dados desta loja ficam neste site.</span></div></div></footer>
         </main>
     </div>
     <div class="toast-proto" id="toast"></div>`);

@@ -29,7 +29,7 @@ function protoBar() {
 
 function header() {
     return `<header class="header"><div class="wrap">
-        <a href="index.html" class="logo"><span class="logo-mark"><i class="ri-car-fill"></i></span><span>vitrine<b>mob</b></span></a>
+        <a href="index.html" class="logo"><span class="logo-mark"><i class="ri-car-fill"></i></span><span>vitrine<b>mob</b><em class="vertical">Carros</em></span></a>
         <form class="busca-mini" action="busca.html"><i class="ri-sparkling-2-line"></i><input name="q" placeholder="Descreva o carro que você procura" value="${esc(params().q ?? '')}"></form>
         <nav><a href="busca.html">Comprar</a><a href="index.html#lojas">Lojas</a><a href="index.html#anunciar">Para lojistas</a></nav>
     </div></header>`;
@@ -38,7 +38,7 @@ function header() {
 function footer() {
     return `<footer class="footer"><div class="wrap">
         <div class="cols">
-            <div><a href="index.html" class="logo"><span class="logo-mark"><i class="ri-car-fill"></i></span><span>vitrine<b>mob</b></span></a>
+            <div><a href="index.html" class="logo"><span class="logo-mark"><i class="ri-car-fill"></i></span><span>vitrine<b>mob</b><em class="vertical">Carros</em></span></a>
                 <p>Os carros das melhores lojas da região, num lugar só. Cada anúncio vem direto do site da loja, sempre atualizado.</p></div>
             <div><h4>Comprar</h4><ul>${CATEGORIAS.slice(0, 4).map((c) => `<li><a href="busca.html?categoria=${encodeURIComponent(c)}">${c}</a></li>`).join('')}</ul></div>
             <div><h4>Cidades</h4><ul>${CIDADES.map((c) => `<li><a href="busca.html?cidade=${encodeURIComponent(c)}">${c}</a></li>`).join('')}</ul></div>

@@ -1,4 +1,4 @@
-/* Ajustes do protótipo sobre o CSS do painel do Arkanno CMS. */
+/* Ajustes do protótipo sobre o CSS do painel: marca e cor da VitrineMob. */
 .proto-strip { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2000; background: #111; color: #cfd4dc; font-size: 12.5px; padding: 6px 8px 6px 14px; border-radius: 99px; display: flex; gap: 8px; align-items: center; box-shadow: 0 8px 20px rgba(0,0,0,.25); white-space: nowrap; }
 .proto-strip b { color: #fff; }
 .proto-strip a, .proto-strip button { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 99px; padding: 3px 10px; font-size: 12px; text-decoration: none; }
@@ -130,3 +130,13 @@
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
 .alertas-scroll { max-height: 400px; overflow-y: auto; }
+
+/* Marca VitrineMob Carros */
+html[data-theme-colors], [data-bs-theme=light][data-theme-colors] { --pe-primary: #ff6a2c; --pe-primary-rgb: 255, 106, 44; --pe-primary-text-emphasis: #e65516; --pe-primary-bg-subtle: #ff6a2c1a; --pe-primary-border-subtle: #ff6a2c80; --pe-link-color-rgb: 255, 106, 44; --pe-link-hover-color-rgb: 255, 106, 44; --bs-primary: #ff6a2c; --bs-primary-bg-subtle: #ff6a2c1a; }
+.btn-primary { --pe-btn-bg: #ff6a2c; --pe-btn-border-color: #ff6a2c; --pe-btn-hover-bg: #e65516; --pe-btn-hover-border-color: #e65516; --pe-btn-active-bg: #e65516; --pe-btn-active-border-color: #e65516; --pe-btn-disabled-bg: #ff6a2c; --pe-btn-disabled-border-color: #ff6a2c; }
+.vm-symbol { width: 34px; height: 34px; flex-shrink: 0; }
+.vm-brand { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-family: 'Outfit', system-ui, sans-serif; font-weight: 800; font-size: 21px; letter-spacing: -.4px; color: #182a30; line-height: 1; }
+.vm-brand b { color: #ff6a2c; font-weight: 800; }
+.vm-brand .t { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #e65516; background: #ff6a2c1a; padding: 3px 7px; border-radius: 99px; align-self: center; }
+[data-bs-theme=dark] .vm-brand { color: #f3f6f8; }
+.vm-brand .w { font-family: 'Outfit', system-ui, sans-serif; font-weight: 800 !important; font-size: 22px; letter-spacing: -.5px; }

@@ -1,5 +1,5 @@
 // Partes comuns do site: barra do protótipo, cabeçalho, rodapé, card de
-// veículo e o botão de WhatsApp com captação (como o widget do Arkanno CMS).
+// veículo e o botão de WhatsApp com captação (widget de WhatsApp da VitrineMob).
 
 const PAGINA = document.body.dataset.page;
 
@@ -43,7 +43,7 @@ function footer() {
             <div><h4>Categorias</h4><ul>${CATEGORIAS.map((c) => `<li><a href="estoque.html?categoria=${encodeURIComponent(c)}">${c}</a></li>`).join('')}</ul></div>
             <div><h4>Atendimento</h4><ul><li>${esc(LOJA.telefone)}</li><li>${esc(LOJA.email)}</li><li>${esc(LOJA.endereco)}</li><li>${esc(LOJA.horario)}</li></ul></div>
         </div>
-        <div class="bottom"><span>© ${new Date().getFullYear()} ${esc(LOJA.nome)}. Todos os direitos reservados.</span><span><a href="creditos.html">Créditos das fotos</a> · Site no Arkanno CMS · Nonna Agência Digital</span></div>
+        <div class="bottom"><span>© ${new Date().getFullYear()} ${esc(LOJA.nome)}. Todos os direitos reservados.</span><span><a href="creditos.html">Créditos das fotos</a> · Site na VitrineMob Carros</span></div>
     </div></footer>`;
 }
 
