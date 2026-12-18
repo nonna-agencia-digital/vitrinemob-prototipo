@@ -131,7 +131,7 @@
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
 .alertas-scroll { max-height: 400px; overflow-y: auto; }
 
-/* Marca VitrineMob Carros */
+/* Marca VitrineMob Veículos */
 html[data-theme-colors], [data-bs-theme=light][data-theme-colors] { --pe-primary: #ff6a2c; --pe-primary-rgb: 255, 106, 44; --pe-primary-text-emphasis: #e65516; --pe-primary-bg-subtle: #ff6a2c1a; --pe-primary-border-subtle: #ff6a2c80; --pe-link-color-rgb: 255, 106, 44; --pe-link-hover-color-rgb: 255, 106, 44; --bs-primary: #ff6a2c; --bs-primary-bg-subtle: #ff6a2c1a; }
 .btn-primary { --pe-btn-bg: #ff6a2c; --pe-btn-border-color: #ff6a2c; --pe-btn-hover-bg: #e65516; --pe-btn-hover-border-color: #e65516; --pe-btn-active-bg: #e65516; --pe-btn-active-border-color: #e65516; --pe-btn-disabled-bg: #ff6a2c; --pe-btn-disabled-border-color: #ff6a2c; }
 .vm-symbol { width: 34px; height: 34px; flex-shrink: 0; }
