@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Central de Campanhas · Painel da loja</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const el = painel({ ativo: 'campanhas', modulo: 'campanhas', titulo: 'Central de Campanhas', subtitulo: 'Os anúncios do Meta e do Google ligados às vendas: quanto custa cada lead e cada carro vendido. Últimos 30 dias.',
+        acoes: '<button class="btn btn-light btn-sm" data-demo="Período: hoje, 7 dias, 30 dias, mês atual ou um intervalo escolhido."><i class="ri-calendar-line"></i> Últimos 30 dias</button>' });
+    if (el) {
+        const n = numerosMes();
+        const linhas = CAMPANHAS.map((c) => {
+            const ls = n.leads.filter((l) => l.campanha === c.id);
+            const vend = ls.filter((l) => l.etapa === 'vendido');
+            return { ...c, leads: ls.length, vendas: vend.length, receita: vend.reduce((s, l) => s + l.valor, 0) };
+        });
+        const tot = linhas.reduce((t, c) => ({ invest: t.invest + c.invest, leads: t.leads + c.leads, vendas: t.vendas + c.vendas, receita: t.receita + c.receita }), { invest: 0, leads: 0, vendas: 0, receita: 0 });
+        const r = rng(3);
+        const diario = (total) => { const base = Array.from({ length: 30 }, () => 0.7 + r() * 0.6); const s = base.reduce((a, b) => a + b, 0); return base.map((b) => Math.round((b / s) * total)); };
+        const meta = linhas.filter((c) => c.canal === 'meta').reduce((s, c) => s + c.invest, 0);
+        const google = linhas.filter((c) => c.canal === 'google').reduce((s, c) => s + c.invest, 0);
+        const sugestoes = [
+            ['ri-exchange-funds-line', 'Passar R$ 300 do feirão para o remarketing', 'O remarketing custa R$ 313 por lead, contra R$ 448 do feirão, e fala com quem já viu o carro no site.', 'Aplicado no Meta. A IA vai comparar o resultado em 7 dias.'],
+            ['ri-car-line', 'Anunciar a Toyota Hilux, parada há 88 dias', 'Picapes têm o maior tempo de venda da loja. Um anúncio de catálogo só com ela, para quem buscou picape no portal, custa cerca de R$ 15 por dia.', 'Anúncio criado no Meta, só para a Hilux, por 10 dias.'],
+            ['ri-pause-circle-line', 'Manter a Performance Max pausada', 'Ela trouxe leads frios: nenhum chegou à visita. A IA sugere reativar só depois de ligar o envio das vendas ao Google.', 'Sugestão registrada. A campanha continua pausada.'],
+        ];
+
+        el.innerHTML = `
+        <div class="row g-4 mb-4">
+            ${[['ri-meta-fill', '#0866ff', 'Meta (Instagram e Facebook)', 'Conta Garagem Prime · 3 campanhas ativas', 'Pixel e API de conversões ativos'], ['ri-google-fill', '#ea4335', 'Google Ads', 'Conta 482-115-9033 · 1 ativa, 1 pausada', 'Conversões do site e do WhatsApp ativas']].map(([ic, cor, t, d, x]) => `
+            <div class="col-md-6"><div class="card h-100"><div class="card-body d-flex gap-3 align-items-center">
+                <span class="stat-icon" style="background:${cor}14;color:${cor}"><i class="${ic}"></i></span>
+                <div class="flex-grow-1"><div class="fw-semibold">${t}</div><div class="fs-13 text-muted">${d}</div><div class="fs-12 text-success"><i class="ri-checkbox-circle-fill"></i> ${x}</div></div>
+                <span class="badge bg-success-subtle text-success">Conectada</span></div></div></div>`).join('')}
+        </div>
+        <div class="stats mb-4">
+            ${stat('ri-money-dollar-circle-line', 'primary', 'Investido', fmt.preco(tot.invest), `Meta ${fmt.preco(meta)} · Google ${fmt.preco(google)}`)}
+            ${stat('ri-user-add-line', 'info', 'Leads dos anúncios', tot.leads, `${fmt.pct(tot.leads / n.leads.length)} de todos os leads`)}
+            ${stat('ri-price-tag-3-line', 'warning', 'Custo por lead', fmt.preco(tot.invest / (tot.leads || 1)), 'média das campanhas')}
+            ${stat('ri-trophy-line', 'success', 'Vendas dos anúncios', tot.vendas, `custo por venda: ${fmt.preco(tot.invest / (tot.vendas || 1))}`)}
+            ${stat('ri-funds-line', 'secondary', 'Retorno', `${Math.round(tot.receita / tot.invest)}x`, `cada R$ 1 virou R$ ${Math.round(tot.receita / tot.invest)} em vendas`)}
+        </div>
+        <div class="row g-4 mb-4">
+            <div class="col-xl-7"><div class="card h-100"><div class="card-header"><h5 class="card-title mb-0">Investimento por dia</h5><div class="fs-12 text-muted">Meta e Google, em reais</div></div>
+                <div class="card-body"><div id="g-invest"></div></div></div></div>
+            <div class="col-xl-5"><div class="card h-100"><div class="card-header"><h5 class="card-title mb-0">Sugestões da IA</h5><div class="fs-12 text-muted">Nada muda nas contas sem a sua confirmação</div></div>
+                <div class="card-body pt-1" id="sugs">${sugestoes.map(([ic, t, d, ok], i) => `<div class="alerta" data-i="${i}"><span class="ic bg-primary-subtle text-primary"><i class="${ic}"></i></span><div class="flex-grow-1"><div class="fw-semibold fs-14">${t}</div><div class="fs-13 text-muted mb-2">${d}</div><div class="d-flex gap-2"><button class="btn btn-sm btn-primary" data-aplicar="${i}">Aplicar</button><button class="btn btn-sm btn-light" data-ignorar="${i}">Ignorar</button></div></div></div>`).join('')}</div></div></div>
+        </div>
+        <div class="card mb-4"><div class="card-header"><h5 class="card-title mb-0">Campanhas</h5><div class="fs-12 text-muted">Leads e vendas contados pela Central de Comércio, não pelo número que a plataforma informa</div></div>
+            <div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Campanha</th><th>Situação</th><th class="text-end">Investido</th><th class="text-end">Cliques</th><th class="text-end">Leads</th><th class="text-end">Custo por lead</th><th class="text-end">Vendas</th><th class="text-end">Custo por venda</th><th></th></tr></thead>
+            <tbody id="camps"></tbody></table></div></div>
+        <div class="row g-4">
+            <div class="col-xl-8"><div class="card h-100"><div class="card-header d-flex justify-content-between align-items-center"><div><h5 class="card-title mb-0">Catálogo do estoque</h5><div class="fs-12 text-muted">Os carros do site viram anúncios dinâmicos no Meta e no Google. Vendeu, sai do anúncio sozinho.</div></div><span class="badge bg-success-subtle text-success">Sincronizado há 12 min</span></div>
+                <div class="card-body"><div class="d-flex flex-wrap gap-3">${Store.publicados().map((v) => `<div class="text-center fs-12" style="width:96px">${thumb(v)}<div class="text-truncate mt-1">${esc(fmt.titulo(v))}</div><div class="text-success"><i class="ri-checkbox-circle-fill"></i> no ar</div></div>`).join('')}</div></div></div></div>
+            <div class="col-xl-4"><div class="card h-100" style="background:linear-gradient(135deg,#1b1340,#3b2a8a);color:#fff"><div class="card-body d-flex flex-column">
+                <span class="badge bg-white text-dark align-self-start mb-3">Tráfego Nonna</span>
+                <h5 class="text-white">Quer que um especialista cuide dos seus anúncios?</h5>
+                <p class="fs-14 opacity-75 flex-grow-1">A equipe da Nonna gerencia as campanhas aqui dentro do seu painel, com as mesmas telas e os mesmos números que você vê. Nada sai do seu site.</p>
+                <button class="btn btn-light" data-demo="Pedido enviado. A equipe da Nonna entra em contato hoje para apresentar o plano de tráfego.">Falar com a Nonna</button></div></div></div>
+        </div>`;
+
+        Chart.line(document.getElementById('g-invest'), { formato: (x) => `R$ ${fmt.num(x)}`, series: [{ nome: 'Meta', cor: COR.s1, valores: diario(meta) }, { nome: 'Google', cor: COR.s2, valores: diario(google) }], rotulos: rotulosDias() });
+
+        function tabela() {
+            document.getElementById('camps').innerHTML = linhas.map((c, i) => `<tr>
+                <td><div class="fw-medium"><i class="${c.canal === 'meta' ? 'ri-meta-fill text-primary' : 'ri-google-fill text-danger'}"></i> ${esc(c.nome)}</div><div class="fs-12 text-muted">${esc(c.tipo)}</div></td>
+                <td>${c.status === 'ativa' ? '<span class="badge bg-success-subtle text-success">Ativa</span>' : '<span class="badge bg-secondary-subtle text-secondary">Pausada</span>'}</td>
+                <td class="text-end">${fmt.preco(c.invest)}</td><td class="text-end">${fmt.num(c.cliques)}</td><td class="text-end">${c.leads}</td>
+                <td class="text-end">${c.leads ? fmt.preco(c.invest / c.leads) : '—'}</td><td class="text-end fw-semibold">${c.vendas}</td>
+                <td class="text-end">${c.vendas ? fmt.preco(c.invest / c.vendas) : '—'}</td>
+                <td class="text-end"><button class="btn btn-sm btn-light" data-toggle="${i}" title="${c.status === 'ativa' ? 'Pausar' : 'Ativar'}"><i class="${c.status === 'ativa' ? 'ri-pause-line' : 'ri-play-line'}"></i></button></td></tr>`).join('');
+        }
+        tabela();
+        document.getElementById('camps').onclick = (e) => {
+            const b = e.target.closest('[data-toggle]'); if (!b) return;
+            const c = linhas[b.dataset.toggle];
+            if (!confirm(`${c.status === 'ativa' ? 'Pausar' : 'Ativar'} a campanha "${c.nome}" na conta do ${c.canal === 'meta' ? 'Meta' : 'Google'}?`)) return;
+            c.status = c.status === 'ativa' ? 'pausada' : 'ativa';
+            tabela();
+            avisar(`Campanha ${c.status === 'ativa' ? 'ativada' : 'pausada'} na plataforma.`);
+        };
+        document.getElementById('sugs').onclick = (e) => {
+            const a = e.target.closest('[data-aplicar]'), ig = e.target.closest('[data-ignorar]');
+            if (!a && !ig) return;
+            const box = (a ?? ig).closest('.alerta');
+            if (a) avisar(sugestoes[a.dataset.aplicar][3], 4500); else avisar('Sugestão ignorada. A IA não volta a sugerir isso por 30 dias.');
+            box.style.opacity = '.45';
+            box.querySelector('.d-flex.gap-2').innerHTML = a ? '<span class="badge bg-success-subtle text-success"><i class="ri-check-line"></i> Aplicada</span>' : '<span class="badge bg-light text-body">Ignorada</span>';
+        };
+    }
+</script>
+</body>
+</html>

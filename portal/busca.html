@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Buscar carros · VitrineMob</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="../painel/assets/css/icons.css">
+    <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<div class="wrap busca-layout">
+    <aside class="filtros">
+        <h3><i class="ri-equalizer-line"></i> Filtros</h3>
+        <form id="filtros">
+            <label>Tipo</label><select name="categoria"><option value="">Todos</option></select>
+            <label>Marca</label><select name="marca"><option value="">Todas</option></select>
+            <label>Preço até</label><select name="max"><option value="">Qualquer</option></select>
+            <label>Câmbio</label><select name="cambio"><option value="">Qualquer</option><option>Automático</option><option>Manual</option></select>
+            <label>Combustível</label><select name="combustivel"><option value="">Qualquer</option><option>Flex</option><option>Diesel</option></select>
+            <label>Cidade</label><select name="cidade"><option value="">Todas</option></select>
+            <button class="btn btn-ghost btn-block btn-sm" type="button" id="limpar" style="margin-top:18px">Limpar filtros</button>
+        </form>
+    </aside>
+    <main>
+        <div id="ia"></div>
+        <div class="res-head">
+            <b id="total"></b>
+            <select id="ordem" aria-label="Ordenar">
+                <option value="relevancia">Mais relevantes</option>
+                <option value="oportunidade">Melhor preço contra a região</option>
+                <option value="menor">Menor preço</option>
+                <option value="maior">Maior preço</option>
+                <option value="km">Menor quilometragem</option>
+                <option value="novo">Mais novos</option>
+            </select>
+        </div>
+        <div class="grid-v" id="lista"></div>
+    </main>
+</div>
+
+<script src="../assets/data.js"></script>
+<script src="portal.js"></script>
+<script>
+    const $ = (id) => document.getElementById(id);
+    const form = $('filtros');
+    const opt = (sel, vals) => vals.forEach(([v, t]) => form[sel].insertAdjacentHTML('beforeend', `<option value="${esc(v)}">${esc(t)}</option>`));
+    opt('categoria', CATEGORIAS.slice(0, 4).map((c) => [c, c]));
+    opt('marca', [...new Set(ANUNCIOS.map((a) => a.marca))].sort().map((m) => [m, m]));
+    opt('max', [60, 80, 100, 130, 150, 180, 250].map((v) => [v * 1000, `R$ ${v} mil`]));
+    opt('cidade', CIDADES.map((c) => [c, c]));
+
+    // Filtros vindos do texto livre (assistente) ou do endereço.
+    const p = params();
+    const { f, chips } = interpretar(p.q);
+    ['categoria', 'marca', 'cidade', 'cambio', 'combustivel', 'max', 'loja'].forEach((k) => { if (p[k]) f[k] = k === 'max' ? Number(p[k]) : p[k]; });
+    if (p.ordem) $('ordem').value = p.ordem;
+    ['categoria', 'marca', 'max', 'cambio', 'combustivel', 'cidade'].forEach((k) => { if (f[k] != null) form[k].value = f[k]; });
+
+    function render() {
+        const atual = { ...f };
+        ['categoria', 'marca', 'cambio', 'combustivel', 'cidade'].forEach((k) => { atual[k] = form[k].value || undefined; });
+        atual.max = Number(form.max.value) || f.max;
+        let lista = filtrar(atual).filter((a) => a.status !== 'vendido');
+        const ordem = $('ordem').value;
+        const sorts = {
+            relevancia: (a, b) => b.destaque - a.destaque || a.preco / a.media - b.preco / b.media,
+            oportunidade: (a, b) => a.preco / a.media - b.preco / b.media,
+            menor: (a, b) => a.preco - b.preco, maior: (a, b) => b.preco - a.preco,
+            km: (a, b) => a.km - b.km, novo: (a, b) => b.ano_mod - a.ano_mod || a.km - b.km,
+        };
+        lista.sort(sorts[ordem]);
+        const lojas = new Set(lista.map((a) => a.loja)).size;
+        $('total').textContent = `${lista.length} ${lista.length === 1 ? 'carro' : 'carros'} em ${lojas} ${lojas === 1 ? 'loja' : 'lojas'}`;
+
+        if (p.q) {
+            const desc = descreverFiltros(atual, chips);
+            const melhor = [...lista].sort(sorts.oportunidade)[0];
+            const dica = melhor && melhor.preco < melhor.media
+                ? ` O melhor preço contra a região é o <a href="veiculo.html?uid=${encodeURIComponent(melhor.uid)}" style="color:var(--brand);font-weight:600">${esc(fmt.titulo(melhor))} da ${esc(melhor.lojaNome)}</a>, ${fmt.pct(1 - melhor.preco / melhor.media)} abaixo da média.`
+                : '';
+            $('ia').innerHTML = `<div class="ia-resposta"><i class="ri-sparkling-2-fill"></i><div>
+                <p>${lista.length ? `Achei <b>${lista.length} ${lista.length === 1 ? 'carro' : 'carros'}</b> para “${esc(p.q)}”.${dica}` : `Não achei carros para “${esc(p.q)}” agora. Tente aumentar o preço ou tirar um filtro.`}</p>
+                ${desc.length ? `<div class="chips">${desc.map((d) => `<span class="chip">${esc(d)}</span>`).join('')}</div>` : ''}
+            </div></div>`;
+        }
+        $('lista').innerHTML = lista.length ? lista.map(cardAnuncio).join('') : '<div class="vazio"><i class="ri-search-eye-line" style="font-size:40px"></i><p>Nenhum carro com esses filtros.</p></div>';
+    }
+    form.addEventListener('change', render);
+    $('ordem').addEventListener('change', render);
+    $('limpar').onclick = () => { form.reset(); Object.keys(f).forEach((k) => delete f[k]); history.replaceState(null, '', 'busca.html'); delete p.q; $('ia').innerHTML = ''; render(); };
+    render();
+</script>
+</body>
+</html>

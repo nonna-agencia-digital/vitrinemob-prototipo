@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Loja · VitrineMob</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="../painel/assets/css/icons.css">
+    <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<div class="capa-loja"><div class="wrap" id="capa"></div></div>
+<section class="bloco"><div class="wrap">
+    <div class="sec-head"><div><h2 id="titulo"></h2><p>Estoque atualizado direto do site da loja.</p></div></div>
+    <div class="grid-v" id="lista"></div>
+</div></section>
+
+<script src="../assets/data.js"></script>
+<script src="portal.js"></script>
+<script>
+    const loja = lojaRede(params().id) ?? LOJAS_REDE[0];
+    const prime = loja.id === 'garagem-prime';
+    const carros = ANUNCIOS.filter((a) => a.loja === loja.id && a.status !== 'vendido');
+    document.title = `${loja.nome} · VitrineMob`;
+    document.getElementById('capa').innerHTML = `
+        <div class="avatar-loja">${iniciais(loja.nome)}</div>
+        <div style="flex:1">
+            <h1>${esc(loja.nome)}</h1>
+            <p>${esc(loja.cidade)} - ${loja.uf} · <span class="estrelas"><i class="ri-star-fill"></i> ${loja.nota.toLocaleString('pt-BR')}</span> · ${loja.avaliacoes} avaliações ${loja.verificada ? '· <i class="ri-shield-check-fill"></i> Loja verificada' : ''}</p>
+        </div>
+        <a class="btn btn-brand" href="${prime ? '../loja/index.html' : '#'}" id="site"><i class="ri-global-line"></i> ${prime ? esc(LOJA.dominio ?? 'garagemprime.com.br') : 'Site da loja'}</a>`;
+    document.getElementById('titulo').textContent = `${carros.length} carros à venda`;
+    document.getElementById('lista').innerHTML = carros.map(cardAnuncio).join('');
+    if (!prime) document.getElementById('site').onclick = (e) => { e.preventDefault(); toast('No protótipo, só o site da Garagem Prime foi montado.'); };
+</script>
+</body>
+</html>

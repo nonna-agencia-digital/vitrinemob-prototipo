@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Veículos · Arkanno CMS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const el = painel({ ativo: 'veiculos', titulo: 'Veículos', subtitulo: 'O que está publicado e disponível aparece no estoque do site na hora.',
+        acoes: '<a href="veiculo.html" class="btn btn-primary btn-sm"><i class="ri-add-line"></i> Novo veículo</a>' });
+
+    el.innerHTML = `
+    <div class="card mb-4"><div class="card-body d-flex flex-wrap gap-3 align-items-end">
+        <div class="flex-grow-1" style="min-width:220px"><label class="form-label fs-13 mb-1">Buscar</label><input id="q" class="form-control" placeholder="Marca, modelo ou versão"></div>
+        <div><label class="form-label fs-13 mb-1">Situação</label><select id="status" class="form-select"><option value="">Todas</option><option value="disponivel">Disponível</option><option value="reservado">Reservado</option><option value="vendido">Vendido</option></select></div>
+        <div><label class="form-label fs-13 mb-1">Categoria</label><select id="cat" class="form-select"><option value="">Todas</option>${CATEGORIAS.map((c) => `<option>${c}</option>`).join('')}</select></div>
+    </div></div>
+    <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Veículo</th><th>Preço</th><th>Km</th><th>Situação</th><th class="text-center">Destaque</th><th>Visitas</th><th class="text-end"><span class="visually-hidden">Ações</span></th></tr></thead>
+        <tbody id="linhas"></tbody>
+    </table></div></div>`;
+
+    const $ = (id) => document.getElementById(id);
+    function render() {
+        const q = $('q').value.trim().toLowerCase();
+        const contatos = Store.leads();
+        const lista = Store.veiculos().filter((v) => (!q || `${v.marca} ${v.modelo} ${v.versao}`.toLowerCase().includes(q)) && (!$('status').value || v.status === $('status').value) && (!$('cat').value || v.categoria === $('cat').value));
+        $('linhas').innerHTML = lista.length ? lista.map((v) => `<tr>
+            <td><div class="d-flex gap-3 align-items-center"><img class="thumb-v" src="${esc(src(v.fotos[0]) ?? FOTO_VAZIA)}" alt="">
+                <div><a href="veiculo.html?id=${v.id}" class="fw-medium text-body">${esc(fmt.titulo(v))}</a> ${v.publicado ? '' : '<span class="badge bg-secondary-subtle text-secondary">rascunho</span>'}
+                <div class="fs-13 text-muted">${esc(v.versao)} · ${fmt.anos(v)} · ${esc(v.cambio)}</div></div></div></td>
+            <td class="fw-medium">${fmt.preco(v.preco)}</td>
+            <td class="fs-14">${fmt.km(v.km)}</td>
+            <td><select class="form-select form-select-sm w-auto" data-status="${v.id}">${Object.entries(STATUS).map(([k, t]) => `<option value="${k}" ${v.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+            <td class="text-center"><button type="button" class="star-btn ${v.destaque ? 'on' : ''}" data-star="${v.id}" title="Mostrar nos destaques da página inicial"><i class="ri-star-${v.destaque ? 'fill' : 'line'}"></i></button></td>
+            <td class="fs-13"><i class="ri-eye-line"></i> ${v.visitas}<div class="text-muted">${contatos.filter((c) => c.veiculo === v.id).length} lead(s)</div></td>
+            <td class="text-end text-nowrap">
+                <a href="../loja/veiculo.html?id=${v.id}" target="_blank" class="btn btn-sm btn-light" title="Ver no site"><i class="ri-external-link-line"></i></a>
+                <a href="veiculo.html?id=${v.id}" class="btn btn-sm btn-light">Editar</a>
+            </td></tr>`).join('') : '<tr><td colspan="7" class="text-center text-muted py-5">Nenhum veículo com esses filtros.</td></tr>';
+    }
+
+    // Mudanças rápidas na própria lista, sem abrir o cadastro.
+    $('linhas').addEventListener('change', (e) => {
+        const id = e.target.dataset.status;
+        if (!id) return;
+        Store.salvarVeiculo({ ...Store.veiculo(id), status: e.target.value });
+        avisar(e.target.value === 'vendido' ? 'Marcado como vendido: o veículo saiu do estoque do site.' : `Situação alterada para ${STATUS[e.target.value]}.`);
+        render();
+    });
+    $('linhas').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-star]');
+        if (!b) return;
+        const v = Store.veiculo(b.dataset.star);
+        Store.salvarVeiculo({ ...v, destaque: !v.destaque });
+        avisar(v.destaque ? 'Tirado dos destaques da página inicial.' : 'Agora aparece nos destaques da página inicial.');
+        render();
+    });
+    ['q', 'status', 'cat'].forEach((id) => $(id).addEventListener('input', render));
+    render();
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Lead · Painel da loja</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const l = Store.lead(params().id) ?? Store.leads()[0];
+    const el = painel({ ativo: 'comercio', modulo: 'comercio', titulo: esc(l.nome), subtitulo: `Lead de ${fmt.data(l.criado)} · ${esc(origem(l.origem).nome)}`,
+        acoes: `<a href="comercio.html" class="btn btn-light btn-sm"><i class="ri-arrow-left-line"></i> Central de Comércio</a><a href="whatsapp.html?id=${l.id}" class="btn btn-success btn-sm"><i class="ri-whatsapp-line"></i> Abrir conversa</a>` });
+    if (el) {
+        const v = Store.veiculo(l.veiculo);
+        const vd = vendedor(l.vendedor);
+        const camp = campanha(l.campanha);
+        const conv = Store.conversa(l.id);
+        const t0 = new Date(l.criado).getTime();
+        const quando = (min) => fmt.data(new Date(t0 + min * 60000).toISOString());
+
+        // Caminho do comprador até virar lead, montado pelo rastreamento.
+        const passos = [];
+        if (l.origem === 'meta') passos.push(['ri-meta-line', 'primary', `Clicou no anúncio "${camp?.nome ?? 'Instagram'}"`, 'Instagram · celular', -38]);
+        if (l.origem === 'google') passos.push(['ri-google-line', 'primary', `Buscou no Google e clicou em "${camp?.nome ?? 'anúncio'}"`, 'Termo: seminovos videira', -26]);
+        if (l.origem === 'portal') passos.push(['ri-store-2-line', 'primary', 'Encontrou o carro no VitrineMob', `Busca: ${v ? v.categoria : 'SUV'} até ${v ? fmt.mil(Math.ceil(v.preco / 10000) * 10000) : 'R$ 150 mil'} em Videira`, -31]);
+        if (l.origem === 'site') passos.push(['ri-global-line', 'primary', 'Chegou pelo Google, sem anúncio', `Página: ${v ? fmt.titulo(v) : 'Estoque'}`, -19]);
+        if (l.origem === 'indicacao') passos.push(['ri-user-shared-line', 'primary', 'Indicado por um cliente', 'Indicação registrada pelo vendedor', -60]);
+        if (v && l.origem !== 'indicacao') passos.push(['ri-eye-line', 'info', `Viu o ${fmt.titulo(v)} ${l.origem === 'portal' ? 'no portal' : 'no site'}`, 'Ficou 3 min na página, viu as 12 fotos', -12]);
+        if (l.financia) passos.push(['ri-calculator-line', 'info', 'Simulou o financiamento', 'Entrada de 30% em 48 vezes', -6]);
+        passos.push(['ri-whatsapp-line', 'success', 'Chamou no WhatsApp pelo botão rastreado', 'Deixou nome e telefone antes de abrir a conversa', 0]);
+        if (l.resposta_min != null) passos.push(['ri-reply-line', 'success', `${vd.curto} respondeu`, `Em ${fmt.min(l.resposta_min)}`, l.resposta_min]);
+        if (['visita', 'proposta', 'vendido'].includes(l.etapa)) passos.push(['ri-calendar-check-line', 'warning', 'Visitou a loja', 'Test drive feito', 1440 * 2]);
+        if (l.etapa === 'vendido') passos.push(['ri-trophy-line', 'success', `Comprou por ${fmt.preco(l.valor)}`, 'Venda enviada ao Meta e ao Google como conversão', 1440 * 3]);
+
+        const ia = l.etapa === 'vendido' ? 'Venda concluída. Em 30 dias, a IA vai sugerir pedir uma avaliação no Google e uma indicação.'
+            : l.etapa === 'perdido' ? `Perdido: ${l.perda}. A IA vai avisar se o cliente voltar a olhar carros no site ou no portal.`
+            : `${l.temperatura === 'quente' ? 'Lead quente' : l.temperatura === 'morno' ? 'Lead morno' : 'Lead frio'}: ${l.financia ? 'simulou financiamento' : 'não simulou financiamento'}${l.troca ? `, tem um ${l.troca} para dar na troca` : ''}${v ? ` e viu o ${fmt.titulo(v)} mais de uma vez` : ''}. Próximo passo: ${l.etapa === 'novo' ? 'responder agora, com fotos e o laudo' : l.etapa === 'atendimento' ? 'marcar a visita com horário' : l.etapa === 'visita' ? 'confirmar a visita na véspera' : 'enviar a proposta por escrito e combinar o fechamento'}.`;
+
+        el.innerHTML = `
+        <div class="row g-4">
+            <div class="col-xl-8">
+                <div class="card mb-4"><div class="card-body d-flex flex-wrap gap-4 align-items-center">
+                    ${avatar(l.nome, 'primary', 'lg')}
+                    <div class="flex-grow-1"><h4 class="mb-1">${esc(l.nome)}</h4>
+                        <div class="d-flex flex-wrap gap-2 align-items-center fs-13"><span><i class="ri-phone-line"></i> ${esc(l.telefone)}</span>${l.email ? `<span><i class="ri-mail-line"></i> ${esc(l.email)}</span>` : ''}${badgeOrigem(l.origem)}${badgeTemp(l.temperatura)}</div></div>
+                    <div><label class="form-label fs-12 text-muted mb-1">Etapa</label><select class="form-select form-select-sm" id="etapa">${ETAPAS.map((e) => `<option value="${e.key}" ${e.key === l.etapa ? 'selected' : ''}>${e.nome}</option>`).join('')}</select></div>
+                    <div><label class="form-label fs-12 text-muted mb-1">Vendedor</label><select class="form-select form-select-sm" id="vend">${VENDEDORES.map((x) => `<option value="${x.id}" ${x.id === l.vendedor ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></div>
+                </div></div>
+                <div class="row g-4">
+                    <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h5 class="card-title mb-0">Caminho até a loja</h5><div class="fs-12 text-muted">Montado pelo rastreamento do site e dos anúncios</div></div>
+                        <div class="card-body"><ul class="timeline-j">${passos.map(([ic, cor, t, d, min]) => `<li><span class="pt bg-${cor}-subtle text-${cor}"><i class="${ic}"></i></span><div class="fw-medium">${esc(t)}</div><div class="text-muted fs-12">${esc(d)} · ${quando(min)}</div></li>`).join('')}</ul></div></div></div>
+                    <div class="col-lg-6"><div class="card h-100"><div class="card-header d-flex justify-content-between align-items-center"><h5 class="card-title mb-0">Conversa</h5><a href="whatsapp.html?id=${l.id}" class="btn btn-sm btn-light">Abrir</a></div>
+                        <div class="card-body" style="background:#efeae2;border-radius:0 0 12px 12px">${conv.length ? `<div class="d-flex flex-column gap-2">${conv.slice(-4).map((m) => `<div class="msg ${m.de}">${esc(m.texto)}<span class="h">${fmt.hora(m.quando)}</span></div>`).join('')}</div>` : '<div class="text-muted fs-13 bg-white rounded p-3">Nenhuma conversa registrada ainda.</div>'}</div></div></div>
+                </div>
+                <div class="card mt-4"><div class="card-header"><h5 class="card-title mb-0">Anotações</h5></div><div class="card-body">
+                    <div class="d-flex gap-2 mb-3"><input class="form-control" id="nota" placeholder="Escreva uma anotação para a equipe"><button class="btn btn-primary" id="b-nota">Salvar</button></div>
+                    <div id="notas" class="fs-14"><div class="border-start border-3 ps-3 mb-2"><div>${l.troca ? `Cliente quer dar o ${esc(l.troca)} na troca. Pedir fotos e quilometragem.` : 'Cliente quer pagar à vista ou financiar o restante.'}</div><div class="fs-12 text-muted">${esc(vd.nome)} · ${fmt.ha(l.criado)}</div></div></div>
+                </div></div>
+            </div>
+            <div class="col-xl-4">
+                ${iaCard('Leitura da IA', esc(ia))}
+                <div class="card mt-4">${v ? `<img src="${esc(src(v.fotos[0]))}" class="card-img-top" style="aspect-ratio:3/2;object-fit:cover" alt="">
+                    <div class="card-body"><div class="text-muted fs-12">Carro de interesse</div><h5 class="mb-1">${esc(fmt.titulo(v))} ${esc(v.versao)}</h5><div class="fs-13 text-muted mb-2">${fmt.anos(v)} · ${fmt.km(v.km)} · ${esc(v.cambio)}</div>
+                    <div class="d-flex justify-content-between align-items-center"><b class="fs-18">${fmt.preco(v.preco)}</b><span class="fs-12 ${v.preco <= v.mercado.media ? 'delta-bom' : 'delta-ruim'}">${v.preco <= v.mercado.media ? 'abaixo' : 'acima'} da média da região</span></div></div>` : '<div class="card-body text-muted">Sem carro de interesse.</div>'}</div>
+                <div class="card mt-4"><div class="card-body">
+                    <dl class="row mb-0 fs-14"><dt class="col-6 fw-normal text-muted">Carro na troca</dt><dd class="col-6">${esc(l.troca ?? 'Não')}</dd>
+                    <dt class="col-6 fw-normal text-muted">Financiamento</dt><dd class="col-6">${l.financia ? 'Sim' : 'Não'}</dd>
+                    <dt class="col-6 fw-normal text-muted">Primeira resposta</dt><dd class="col-6">${fmt.min(l.resposta_min)}</dd>
+                    <dt class="col-6 fw-normal text-muted">Campanha</dt><dd class="col-6 mb-0">${esc(camp?.nome ?? '—')}</dd></dl>
+                </div></div>
+                <div class="d-grid gap-2 mt-4">
+                    <button class="btn btn-primary" id="b-visita"><i class="ri-calendar-check-line"></i> Agendar visita ou test drive</button>
+                    <button class="btn btn-success" id="b-venda"><i class="ri-trophy-line"></i> Marcar como vendido</button>
+                    <button class="btn btn-light" id="b-perdido"><i class="ri-close-circle-line"></i> Marcar como perdido</button>
+                </div>
+            </div>
+        </div>`;
+
+        const salvar = (campos, msg) => { Store.atualizarLead(l.id, campos); avisar(msg, 4500); setTimeout(() => location.reload(), 900); };
+        document.getElementById('etapa').onchange = (e) => salvar({ etapa: e.target.value }, `Etapa alterada para ${etapa(e.target.value).nome}.`);
+        document.getElementById('vend').onchange = (e) => salvar({ vendedor: Number(e.target.value) }, `Lead passado para ${vendedor(e.target.value).nome}, que recebeu um aviso no celular.`);
+        document.getElementById('b-venda').onclick = () => salvar({ etapa: 'vendido', valor: v?.preco ?? 0 }, 'Venda registrada e enviada ao Meta e ao Google como conversão.');
+        document.getElementById('b-perdido').onclick = () => {
+            const m = prompt(`Por que perdemos esse lead?\n\n${MOTIVOS_PERDA.map((x, i) => `${i + 1}. ${x}`).join('\n')}`, '1');
+            if (m !== null) salvar({ etapa: 'perdido', perda: MOTIVOS_PERDA[Number(m) - 1] ?? m }, 'Lead marcado como perdido.');
+        };
+        document.getElementById('b-visita').onclick = () => {
+            const amanha = new Date(Date.now() + DIA); amanha.setHours(10, 0, 0, 0);
+            Store.agendar({ lead: l.id, tipo: 'Test drive', vendedor: l.vendedor, quando: amanha.toISOString() });
+            avisar(`Test drive marcado para amanhã às 10h. ${l.nome.split(' ')[0]} recebe a confirmação e um lembrete no WhatsApp.`, 5000);
+            setTimeout(() => location.reload(), 1200);
+        };
+        document.getElementById('b-nota').onclick = () => {
+            const t = document.getElementById('nota');
+            if (!t.value.trim()) return;
+            document.getElementById('notas').insertAdjacentHTML('afterbegin', `<div class="border-start border-3 border-primary ps-3 mb-2"><div>${esc(t.value)}</div><div class="fs-12 text-muted">Carlos Menezes · agora</div></div>`);
+            t.value = '';
+        };
+    }
+</script>
+</body>
+</html>

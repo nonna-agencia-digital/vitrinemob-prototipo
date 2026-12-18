@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Início · Painel da loja</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const el = painel({ ativo: 'inicio', modulo: 'performance', titulo: 'Bom dia, Carlos', subtitulo: 'Central de Performance: como a loja está vendendo nos últimos 30 dias.',
+        acoes: '<a href="comercio.html" class="btn btn-light btn-sm"><i class="ri-funds-line"></i> Central de Comércio</a><a href="veiculo.html" class="btn btn-primary btn-sm"><i class="ri-add-line"></i> Cadastrar veículo</a>' });
+    if (el) {
+        const n = numerosMes();
+        const leads = Store.leads();
+        const veiculos = Store.veiculos();
+        const ant = HISTORICO.at(-1);
+        const custoVenda = n.invest / (n.vendas || 1);
+        const ordem = ['novo', 'atendimento', 'visita', 'proposta', 'vendido'];
+        const chegou = (k) => n.leads.filter((l) => l.etapa === 'perdido' ? ['novo', 'atendimento'].includes(k) : ordem.indexOf(l.etapa) >= ordem.indexOf(k)).length;
+        const novosSemResposta = leads.filter((l) => l.etapa === 'novo');
+        const parados = veiculos.filter((v) => v.status !== 'vendido' && (Date.now() - new Date(v.criado)) / DIA > v.mercado.giro * 1.8);
+
+        el.innerHTML = `
+        <div class="stats mb-4">
+            ${stat('ri-trophy-line', 'success', 'Vendas em 30 dias', n.vendas, `${fmt.mil(n.faturamento)} · novembro teve ${ant.vendas}`)}
+            ${stat('ri-user-add-line', 'primary', 'Leads em 30 dias', n.leads.length, `${fmt.pct(n.vendas / n.leads.length, 1)} viraram venda`)}
+            ${stat('ri-timer-flash-line', 'warning', 'Primeira resposta', fmt.min(n.resposta), `média da rede: ${REDE.resposta_min} min`)}
+            ${stat('ri-coins-line', 'info', 'Custo por venda', fmt.preco(custoVenda), `${fmt.preco(n.invest)} em anúncios`)}
+            ${stat('ri-car-line', 'secondary', 'Carros no estoque', veiculos.filter((v) => v.status !== 'vendido').length, `${parados.length} parados há muito tempo`)}
+        </div>
+        <div class="row g-4 mb-4">
+            <div class="col-xl-8"><div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center"><div><h5 class="card-title mb-0">Leads por dia</h5><div class="fs-12 text-muted">Todos os canais, últimos 30 dias</div></div><span class="badge bg-light text-body">${n.leads.length} no período</span></div>
+                <div class="card-body"><div id="g-leads"></div></div></div></div>
+            <div class="col-xl-4"><div class="card h-100">
+                <div class="card-header"><h5 class="card-title mb-0">O que fazer hoje</h5><div class="fs-12 text-muted">Sugestões da IA com os dados da loja</div></div>
+                <div class="card-body pt-1 alertas-scroll" id="alertas"></div></div></div>
+        </div>
+        <div class="row g-4 mb-4">
+            <div class="col-xl-4"><div class="card h-100">
+                <div class="card-header"><h5 class="card-title mb-0">Funil de vendas</h5><div class="fs-12 text-muted">Quantos leads chegaram a cada etapa</div></div>
+                <div class="card-body"><div id="g-funil"></div></div></div></div>
+            <div class="col-xl-5"><div class="card h-100">
+                <div class="card-header"><h5 class="card-title mb-0">De onde vêm os leads</h5><div class="fs-12 text-muted">Leads por origem, com as vendas de cada uma</div></div>
+                <div class="card-body"><div id="g-origem"></div></div></div></div>
+            <div class="col-xl-3"><div class="card h-100">
+                <div class="card-header"><h5 class="card-title mb-0">Vendas por mês</h5><div class="fs-12 text-muted">Dezembro ainda em andamento</div></div>
+                <div class="card-body"><div id="g-meses"></div></div></div></div>
+        </div>
+        <div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h5 class="card-title mb-0">Equipe de vendas</h5><a href="analise.html" class="btn btn-sm btn-light">Análise de atendimento</a></div>
+            <div class="table-responsive"><table class="table table-hover mb-0">
+                <thead><tr><th>Vendedor</th><th class="text-end">Leads</th><th class="text-end">Primeira resposta</th><th class="text-end">Vendas</th><th class="text-end">Conversão</th><th class="text-end">Nota do atendimento</th></tr></thead>
+                <tbody id="equipe"></tbody></table></div></div>`;
+
+        Chart.line(document.getElementById('g-leads'), { altura: 330, series: [{ nome: 'Leads', cor: COR.s1, valores: porDia(n.leads.map((l) => l.criado)) }], rotulos: rotulosDias() });
+        Chart.funnel(document.getElementById('g-funil'), { rows: [['Leads', 'novo'], ['Atendidos', 'atendimento'], ['Visitaram', 'visita'], ['Proposta', 'proposta'], ['Vendidos', 'vendido']].map(([r, k]) => ({ rotulo: r, valor: chegou(k) })) });
+        Chart.bars(document.getElementById('g-origem'), { rows: ORIGENS.map((o) => {
+            const ls = n.leads.filter((l) => l.origem === o.key);
+            return { rotulo: o.nome, valor: ls.length, extra: `${ls.filter((l) => l.etapa === 'vendido').length} vendas` };
+        }).sort((a, b) => b.valor - a.valor) });
+        Chart.columns(document.getElementById('g-meses'), { rows: [...HISTORICO.map((h) => ({ rotulo: h.mes, valor: h.vendas })), { rotulo: 'dez', valor: n.vendas, parcial: true, extra: 'parcial' }] });
+
+        const alertas = [];
+        if (novosSemResposta.length) alertas.push(['ri-alarm-warning-line', 'danger', `${novosSemResposta.length} leads esperando resposta`, `O mais antigo chegou ${fmt.ha(novosSemResposta.at(-1).criado)}. Quem responde em 5 minutos vende até 3 vezes mais.`, 'comercio.html', 'Responder']);
+        parados.slice(0, 2).forEach((v) => {
+            const dias = Math.round((Date.now() - new Date(v.criado)) / DIA);
+            const acima = v.preco > v.mercado.media;
+            alertas.push(['ri-time-line', 'warning', `${fmt.titulo(v)} parado há ${dias} dias`, `Na rede, esse modelo vende em ${v.mercado.giro} dias. ${acima ? `O preço está ${fmt.pct(v.preco / v.mercado.media - 1)} acima da média da região.` : 'O preço está na média: reforce as fotos e o anúncio.'}`, 'mercado.html', 'Ver mercado']);
+        });
+        alertas.push(['ri-search-eye-line', 'primary', `${DEMANDA[0].modelo}: ${DEMANDA[0].buscas} buscas e só ${DEMANDA[0].ofertas} ofertas`, 'Os compradores da região procuram esse modelo no VitrineMob. Vale ter um no estoque.', 'mercado.html', 'Ver demanda']);
+        alertas.push(['ri-megaphone-line', 'success', 'Campanha de remarketing com o menor custo por lead', 'A IA sugere passar R$ 300 da campanha do feirão para o remarketing.', 'campanhas.html', 'Ver sugestão']);
+        document.getElementById('alertas').innerHTML = alertas.map(([ic, cor, t, d, href, b]) => `<div class="alerta"><span class="ic bg-${cor}-subtle text-${cor}"><i class="${ic}"></i></span><div class="flex-grow-1"><div class="fw-semibold fs-14">${esc(t)}</div><div class="fs-13 text-muted">${esc(d)}</div><a href="${href}" class="fs-13">${b} <i class="ri-arrow-right-s-line"></i></a></div></div>`).join('');
+
+        document.getElementById('equipe').innerHTML = VENDEDORES.map((v) => {
+            const ls = n.leads.filter((l) => l.vendedor === v.id);
+            const resp = ls.filter((l) => l.resposta_min != null);
+            const vend = ls.filter((l) => l.etapa === 'vendido').length;
+            const media = Math.round(resp.reduce((s, l) => s + l.resposta_min, 0) / (resp.length || 1));
+            return { v, ls, media, vend };
+        }).sort((a, b) => b.vend - a.vend).map(({ v, ls, media, vend }) => `<tr>
+            <td><div class="d-flex gap-2 align-items-center">${avatar(v.nome, v.cor)}<div><div class="fw-medium">${esc(v.nome)}</div><div class="fs-12 text-muted">${v.papel}</div></div></div></td>
+            <td class="text-end">${ls.length}</td>
+            <td class="text-end ${media > REDE.resposta_min ? 'delta-ruim' : ''}">${fmt.min(media)}</td>
+            <td class="text-end fw-semibold">${vend}</td>
+            <td class="text-end">${fmt.pct(vend / (ls.length || 1))}</td>
+            <td class="text-end"><span class="fw-semibold">${ANALISE[v.id].nota.toLocaleString('pt-BR')}</span><span class="text-muted fs-12"> / 10</span></td></tr>`).join('');
+    }
+</script>
+</body>
+</html>

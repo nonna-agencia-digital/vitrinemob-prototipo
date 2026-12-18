@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Mercado · Painel da loja</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const el = painel({ ativo: 'mercado', modulo: 'mercado', titulo: 'Inteligência de mercado', subtitulo: 'Seu estoque comparado com a região. As médias vêm do VitrineMob, calculadas com o estoque público das lojas da rede.' });
+    if (el) {
+        function render() {
+            const vs = Store.veiculos().filter((v) => v.status !== 'vendido');
+            const dias = (v) => Math.round((Date.now() - new Date(v.criado)) / DIA);
+            const dif = (v) => v.preco / v.mercado.media - 1;
+            const acima = vs.filter((v) => dif(v) > 0.02);
+            const parados = vs.filter((v) => dias(v) > v.mercado.giro * 1.8);
+            const mediaDif = vs.reduce((s, v) => s + dif(v), 0) / vs.length;
+            const recomenda = (v) => {
+                const d = dif(v), di = dias(v);
+                if (di > v.mercado.giro * 1.8 && d > 0.02) return ['danger', `Parado e ${fmt.pct(d)} acima da média. Baixar para ${fmt.preco(Math.round(v.mercado.media * 0.99 / 100) * 100)} deve vender em até ${v.mercado.giro} dias.`, true];
+                if (di > v.mercado.giro * 1.8) return ['warning', 'Preço certo, mas parado. Renove as fotos e anuncie no catálogo do Meta.', false];
+                if (d > 0.03) return ['warning', `${fmt.pct(d)} acima da média. Vale destacar o que justifica o preço no anúncio.`, true];
+                if (d < -0.04) return ['info', `${fmt.pct(-d)} abaixo da média. Há espaço para subir até ${fmt.preco(Math.round(v.mercado.media * 0.98 / 100) * 100)}.`, false];
+                return ['success', 'Preço e tempo de estoque dentro do esperado.', false];
+            };
+
+            el.innerHTML = `
+            <div class="stats mb-4">
+                ${stat('ri-scales-3-line', 'primary', 'Seu preço contra a região', `${mediaDif > 0 ? '+' : ''}${fmt.pct(mediaDif, 1)}`, mediaDif > 0 ? 'em média, acima' : 'em média, abaixo')}
+                ${stat('ri-arrow-up-circle-line', 'warning', 'Carros acima da média', acima.length, 'mais de 2% acima')}
+                ${stat('ri-time-line', 'danger', 'Carros parados', parados.length, 'quase o dobro do tempo normal')}
+                ${stat('ri-calendar-2-line', 'info', 'Dias no estoque', Math.round(vs.reduce((s, v) => s + dias(v), 0) / vs.length), `média da rede: ${REDE.dias_venda} dias para vender`)}
+            </div>
+            <div class="card mb-4"><div class="card-header"><h5 class="card-title mb-0">Seu estoque e a região</h5><div class="fs-12 text-muted">Média de anúncios parecidos (mesmo modelo, ano e quilometragem) num raio de 100 km</div></div>
+                <div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Carro</th><th class="text-end">Seu preço</th><th class="text-end">Média da região</th><th class="text-end">Diferença</th><th class="text-end">FIPE</th><th class="text-end">Dias no estoque</th><th class="text-end">Buscas no portal</th><th>O que a IA sugere</th></tr></thead>
+                <tbody>${vs.sort((a, b) => dias(b) / b.mercado.giro - dias(a) / a.mercado.giro).map((v) => {
+                    const [cor, txt, ajusta] = recomenda(v);
+                    const d = dif(v);
+                    return `<tr><td><div class="d-flex gap-2 align-items-center">${thumb(v)}<div><div class="fw-medium">${esc(fmt.titulo(v))}</div><div class="fs-12 text-muted">${fmt.anos(v)} · ${fmt.km(v.km)}</div></div></div></td>
+                        <td class="text-end fw-semibold">${fmt.preco(v.preco)}</td><td class="text-end">${fmt.preco(v.mercado.media)}</td>
+                        <td class="text-end ${d > 0.02 ? 'delta-ruim' : d < -0.02 ? 'delta-bom' : ''}">${d > 0 ? '+' : ''}${fmt.pct(d, 1)}</td>
+                        <td class="text-end text-muted">${fmt.preco(v.mercado.fipe)}</td>
+                        <td class="text-end"><span class="${dias(v) > v.mercado.giro * 1.8 ? 'delta-ruim fw-semibold' : ''}">${dias(v)}</span><div class="fs-11 text-muted">rede: ${v.mercado.giro}</div></td>
+                        <td class="text-end">${fmt.num(v.mercado.buscas)}</td>
+                        <td style="max-width:300px"><div class="fs-13"><i class="ri-checkbox-blank-circle-fill text-${cor} fs-10"></i> ${esc(txt)}</div>${ajusta ? `<button class="btn btn-sm btn-light mt-1" data-ajustar="${v.id}">Ajustar preço</button>` : ''}</td></tr>`;
+                }).join('')}</tbody></table></div></div>
+            <div class="row g-4">
+                <div class="col-xl-7"><div class="card h-100"><div class="card-header"><h5 class="card-title mb-0">O que os compradores procuram e você não tem</h5><div class="fs-12 text-muted">Buscas no VitrineMob na sua região, últimos 30 dias</div></div>
+                    <div class="card-body"><div id="g-demanda"></div></div></div></div>
+                <div class="col-xl-5"><div class="card h-100"><div class="card-header"><h5 class="card-title mb-0">Sugestão de compra</h5><div class="fs-12 text-muted">Muita procura e pouca oferta na região</div></div>
+                    <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Modelo</th><th class="text-end">Ofertas na região</th><th>Faixa de preço</th></tr></thead><tbody>
+                    ${DEMANDA.map((d) => `<tr><td class="fw-medium">${esc(d.modelo)}</td><td class="text-end">${d.ofertas}</td><td class="fs-13">${esc(d.preco)}</td></tr>`).join('')}
+                    </tbody></table></div>
+                    <div class="card-body pt-3">${iaCard('Para a próxima compra', `Um <b>${esc(DEMANDA[0].modelo)}</b> teria ${DEMANDA[0].buscas} interessados por mês e só ${DEMANDA[0].ofertas} concorrentes na região. A IA estima venda em menos de 20 dias.`)}</div></div></div>
+            </div>
+            <p class="fs-12 text-muted mt-3 mb-0"><i class="ri-shield-check-line"></i> As médias usam só os anúncios públicos do portal. Nenhum lead, conversa ou valor de venda sai do site de nenhuma loja.</p>`;
+
+            Chart.bars(document.getElementById('g-demanda'), { rotuloW: 180, rows: DEMANDA.map((d) => ({ rotulo: d.modelo, valor: d.buscas, extra: `${d.ofertas} ofertas na região` })) });
+            el.querySelectorAll('[data-ajustar]').forEach((b) => b.onclick = () => {
+                const v = Store.veiculo(b.dataset.ajustar);
+                const novo = Math.round(v.mercado.media * 0.99 / 100) * 100;
+                if (!confirm(`Mudar o preço do ${fmt.titulo(v)} de ${fmt.preco(v.preco)} para ${fmt.preco(novo)}? O site, o portal e os anúncios são atualizados juntos.`)) return;
+                Store.salvarVeiculo({ ...v, preco: novo });
+                avisar(`Preço atualizado no site, no VitrineMob e no catálogo de anúncios. O selo "baixou o preço" aparece por 7 dias.`, 5000);
+                render();
+            });
+        }
+        render();
+    }
+</script>
+</body>
+</html>

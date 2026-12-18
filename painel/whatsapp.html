@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>WhatsApp · Painel da loja</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const el = painel({ ativo: 'whatsapp', modulo: 'whatsapp', titulo: 'WhatsApp da loja', subtitulo: 'Todas as conversas da equipe num lugar só. A IA conhece o estoque e sugere a resposta; quem envia é o vendedor.',
+        acoes: '<span class="badge bg-success-subtle text-success d-inline-flex align-items-center gap-1 px-3"><i class="ri-checkbox-blank-circle-fill fs-10"></i> Conectado · uazapi · (49) 99999-0000</span>' });
+    if (el) {
+        el.innerHTML = `<div class="wa-wrap">
+            <div class="wa-list"><div class="p-2 border-bottom d-flex gap-1" id="abas">
+                <button class="btn btn-sm btn-primary" data-aba="todas">Todas</button><button class="btn btn-sm btn-light" data-aba="esperando">Esperando resposta</button><button class="btn btn-sm btn-light" data-aba="minhas">Minhas</button></div>
+                <div id="lista"></div></div>
+            <div class="wa-chat" id="chat"></div>
+            <div class="wa-side" id="side"></div>
+        </div>`;
+
+        let aba = 'todas';
+        let atual = Number(params().id) || null;
+        const veic = (id) => Store.veiculo(id);
+
+        // Respostas simuladas do cliente, para a demonstração andar sozinha.
+        const respostas = ['Perfeito, obrigado! 🙏', 'Sábado às 9h fica ótimo pra mim.', 'Me manda o laudo então.', 'Legal! E a garantia cobre o quê?', 'Vou conversar com minha esposa e te falo hoje ainda.', 'Fechado, passo aí amanhã.'];
+
+        function conversasOrdenadas() {
+            const convs = Store.conversas();
+            return Object.keys(convs).map(Number).map((id) => ({ l: Store.lead(id), msgs: convs[id] })).filter((x) => x.l && x.msgs.length)
+                .filter((x) => aba === 'todas' || (aba === 'esperando' ? x.msgs.at(-1).de === 'cliente' : x.l.vendedor === 1))
+                .sort((a, b) => new Date(b.msgs.at(-1).quando) - new Date(a.msgs.at(-1).quando));
+        }
+
+        function lista() {
+            const cs = conversasOrdenadas();
+            if (!atual && cs.length) atual = cs[0].l.id;
+            document.getElementById('lista').innerHTML = cs.map(({ l, msgs }) => {
+                const ult = msgs.at(-1);
+                const espera = ult.de === 'cliente';
+                return `<div class="wa-item ${l.id === atual ? 'active' : ''}" data-id="${l.id}">${avatar(l.nome, espera ? 'success' : 'secondary')}
+                    <div class="min-w-0 flex-grow-1"><div class="d-flex justify-content-between"><b class="fs-14 text-truncate">${esc(l.nome)}</b><span class="fs-11 text-muted">${fmt.hora(ult.quando)}</span></div>
+                    <div class="d-flex justify-content-between gap-2 align-items-center"><span class="prev">${ult.de === 'loja' ? '<i class="ri-check-double-line text-info"></i> ' : ''}${esc(ult.texto)}</span>${espera ? '<span class="wa-unread">1</span>' : ''}</div>
+                    <div class="fs-11 text-muted">${esc(vendedor(l.vendedor).curto)} · ${esc(origem(l.origem).nome)}</div></div></div>`;
+            }).join('') || '<div class="p-4 text-muted fs-13">Nenhuma conversa aqui.</div>';
+        }
+
+        function chat() {
+            const l = Store.lead(atual);
+            if (!l) { document.getElementById('chat').innerHTML = '<div class="m-auto text-muted">Escolha uma conversa.</div>'; document.getElementById('side').innerHTML = ''; return; }
+            const v = veic(l.veiculo);
+            const msgs = Store.conversa(l.id);
+            const sug = msgs.at(-1)?.de === 'cliente' && v ? sugestaoIA(l, v, msgs) : null;
+            document.getElementById('chat').innerHTML = `
+                <div class="wa-chat-head">${avatar(l.nome, 'success')}<div class="flex-grow-1"><b>${esc(l.nome)}</b><div class="fs-12 text-muted">${esc(l.telefone)} · atendido por ${esc(vendedor(l.vendedor).nome)}</div></div><a href="lead.html?id=${l.id}" class="btn btn-sm btn-light">Ficha do lead</a></div>
+                <div class="wa-msgs" id="msgs">${msgs.map((m) => m.carro ? `<div class="msg loja card-carro"><img src="${esc(src(veic(m.carro).fotos[0]))}" alt=""><div class="p-1">${esc(m.texto)}<br><b>${esc(fmt.titulo(veic(m.carro)))} ${fmt.anos(veic(m.carro))}</b><br>${fmt.preco(veic(m.carro).preco)} · ${fmt.km(veic(m.carro).km)}<br><span class="text-primary">${esc(LOJA.dominio)}/estoque/${slug(fmt.titulo(veic(m.carro)))}</span></div><span class="h">${fmt.hora(m.quando)}</span></div>` : `<div class="msg ${m.de}">${esc(m.texto)}<span class="h">${fmt.hora(m.quando)}${m.de === 'loja' ? ' <i class="ri-check-double-line text-info"></i>' : ''}</span></div>`).join('')}</div>
+                ${sug ? `<div class="wa-sug"><div class="mb-1"><span class="fs-12 fw-semibold text-primary"><i class="ri-sparkling-2-fill"></i> Resposta sugerida pela IA</span><span class="fs-12 text-muted"> · ${esc(sug.motivo)}</span></div>
+                    <div class="txt" id="sug-txt">${esc(sug.texto)}</div>
+                    <div class="d-flex gap-2 mt-2"><button class="btn btn-sm btn-success" id="sug-enviar"><i class="ri-send-plane-fill"></i> Enviar</button><button class="btn btn-sm btn-light" id="sug-editar"><i class="ri-edit-line"></i> Editar antes</button></div></div>` : ''}
+                <form class="wa-input" id="form"><button type="button" class="btn btn-light btn-sm" id="b-carro" title="Enviar ficha do carro"><i class="ri-car-line"></i></button><textarea id="txt" placeholder="Escreva uma mensagem"></textarea><button class="btn btn-success"><i class="ri-send-plane-fill"></i></button></form>`;
+            const box = document.getElementById('msgs');
+            box.scrollTop = box.scrollHeight;
+
+            const parecidos = Store.publicados().filter((x) => v && x.id !== v.id && (x.categoria === v.categoria || Math.abs(x.preco - v.preco) < 20000)).slice(0, 3);
+            document.getElementById('side').innerHTML = `
+                <div class="text-center mb-3">${avatar(l.nome, 'primary', 'lg')}<h6 class="mt-2 mb-0">${esc(l.nome)}</h6><div class="fs-12 text-muted mb-2">${esc(l.telefone)}</div>${badgeEtapa(l.etapa)} ${badgeTemp(l.temperatura)}</div>
+                ${v ? `<div class="border rounded-3 overflow-hidden mb-3"><img src="${esc(src(v.fotos[0]))}" style="width:100%;aspect-ratio:3/2;object-fit:cover" alt=""><div class="p-2 fs-13"><b>${esc(fmt.titulo(v))} ${fmt.anos(v)}</b><br>${fmt.preco(v.preco)} · ${fmt.km(v.km)}</div></div>` : ''}
+                <div class="fs-13 mb-3"><div class="d-flex justify-content-between"><span class="text-muted">Origem</span><span>${esc(origem(l.origem).nome)}</span></div><div class="d-flex justify-content-between"><span class="text-muted">Troca</span><span>${esc(l.troca ?? 'Não')}</span></div><div class="d-flex justify-content-between"><span class="text-muted">Financia</span><span>${l.financia ? 'Sim' : 'Não'}</span></div></div>
+                ${parecidos.length ? `<div class="fw-semibold fs-13 mb-2">Carros parecidos para oferecer</div>${parecidos.map((p) => `<div class="d-flex gap-2 align-items-center mb-2">${thumb(p, '')}<div class="fs-12 flex-grow-1"><b>${esc(fmt.titulo(p))}</b><br>${fmt.preco(p.preco)}</div><button class="btn btn-sm btn-light" data-enviar-carro="${p.id}" title="Enviar no chat"><i class="ri-send-plane-line"></i></button></div>`).join('')}` : ''}
+                <div class="d-grid gap-2 mt-3"><a class="btn btn-sm btn-light" href="lead.html?id=${l.id}"><i class="ri-calendar-check-line"></i> Agendar visita</a></div>`;
+            document.querySelectorAll('#side img, #chat img').forEach((i) => { i.style.objectFit = 'cover'; });
+            document.querySelectorAll('#side .d-flex img').forEach((i) => { i.style.width = '56px'; i.style.height = '40px'; i.style.borderRadius = '6px'; });
+
+            const enviar = (texto, carro = null) => {
+                const d = Store.load();
+                (d.conversas[l.id] ??= []).push({ de: 'loja', texto, carro, quando: new Date().toISOString() });
+                if (l.etapa === 'novo') { const x = d.leads.find((y) => y.id === l.id); x.etapa = 'atendimento'; x.resposta_min = Math.max(1, Math.round((Date.now() - new Date(l.criado)) / 60000)); }
+                Store.save(d);
+                render();
+                // O cliente responde depois de alguns segundos.
+                setTimeout(() => {
+                    const m = document.getElementById('msgs');
+                    if (atual === l.id && m) { m.insertAdjacentHTML('beforeend', '<div class="typing">digitando…</div>'); m.scrollTop = m.scrollHeight; }
+                }, 1200);
+                setTimeout(() => { Store.enviar(l.id, 'cliente', respostas[(Store.conversa(l.id).length + l.id) % respostas.length]); render(); }, 3400);
+            };
+            document.getElementById('form').onsubmit = (e) => { e.preventDefault(); const t = document.getElementById('txt'); if (t.value.trim()) enviar(t.value.trim()); };
+            document.getElementById('txt').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('form').requestSubmit(); } };
+            if (sug) {
+                document.getElementById('sug-enviar').onclick = () => enviar(sug.texto);
+                document.getElementById('sug-editar').onclick = () => { const t = document.getElementById('txt'); t.value = sug.texto; t.style.height = '96px'; t.focus(); };
+            }
+            document.getElementById('b-carro').onclick = () => v && enviar(`Segue a ficha do ${fmt.titulo(v)}:`, v.id);
+            document.querySelectorAll('[data-enviar-carro]').forEach((b) => b.onclick = () => enviar('Separei esse também, acho que você vai gostar:', Number(b.dataset.enviarCarro)));
+        }
+
+        function render() { lista(); chat(); }
+        render();
+        document.getElementById('lista').onclick = (e) => { const it = e.target.closest('.wa-item'); if (it) { atual = Number(it.dataset.id); render(); } };
+        document.getElementById('abas').onclick = (e) => {
+            const b = e.target.closest('[data-aba]'); if (!b) return;
+            aba = b.dataset.aba;
+            document.querySelectorAll('[data-aba]').forEach((x) => x.className = `btn btn-sm ${x === b ? 'btn-primary' : 'btn-light'}`);
+            atual = null; render();
+        };
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Rastreamento · Painel da loja</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const el = painel({ ativo: 'rastreamento', modulo: 'rastreamento', titulo: 'Rastreamento', subtitulo: 'Cada clique no WhatsApp, em anúncio ou no portal fica ligado ao lead. Quando o carro é vendido, a venda volta para o Meta e o Google.',
+        acoes: '<button class="btn btn-primary btn-sm" id="b-link"><i class="ri-link"></i> Criar link rastreado</button>' });
+    if (el) {
+        const n = numerosMes();
+        const links = [
+            { nome: 'Bio do Instagram', curto: 'w/insta-bio', onde: 'Perfil @garagemprime', cliques: 182, leads: 9, vendas: 1 },
+            { nome: 'Status do WhatsApp', curto: 'w/status', onde: 'Status semanal da loja', cliques: 64, leads: 4, vendas: 1 },
+            { nome: 'Adesivo da vitrine (QR code)', curto: 'w/vitrine', onde: 'Vidro da loja', cliques: 41, leads: 3, vendas: 0 },
+            { nome: 'Feirão de dezembro', curto: 'w/feirao', onde: 'Anúncio de rádio e panfleto', cliques: 97, leads: 6, vendas: 1 },
+            { nome: 'Botão de WhatsApp do site', curto: 'automático', onde: 'Todas as páginas do site', cliques: 486, leads: 31, vendas: 6 },
+        ];
+        const vendas = n.leads.filter((l) => l.etapa === 'vendido');
+        const conv = [
+            ...vendas.map((l) => ({ quando: new Date(new Date(l.criado).getTime() + 3 * DIA).toISOString(), evento: 'Venda', l, valor: l.valor })),
+            ...n.leads.filter((l) => l.etapa === 'visita' || l.etapa === 'proposta').slice(0, 5).map((l) => ({ quando: new Date(new Date(l.criado).getTime() + 2 * DIA).toISOString(), evento: 'Visita', l, valor: null })),
+            ...n.leads.slice(0, 6).map((l) => ({ quando: l.criado, evento: 'Lead', l, valor: null })),
+        ].filter((c) => new Date(c.quando) < Date.now()).sort((a, b) => new Date(b.quando) - new Date(a.quando)).slice(0, 10);
+
+        el.innerHTML = `
+        <div class="stats mb-4">
+            ${stat('ri-whatsapp-line', 'success', 'Cliques no WhatsApp', fmt.num(links.reduce((s, x) => s + x.cliques, 0)), 'todos com origem registrada')}
+            ${stat('ri-fingerprint-line', 'primary', 'Leads com origem conhecida', fmt.pct(n.leads.filter((l) => l.origem !== 'indicacao').length / n.leads.length), 'o resto é indicação, marcada à mão')}
+            ${stat('ri-send-plane-2-line', 'info', 'Vendas enviadas aos anúncios', vendas.length, 'Meta e Google aprendem quem compra')}
+            ${stat('ri-cursor-line', 'warning', 'Eventos no site', fmt.num(5402), 'visitas a carros, simulações, cliques')}
+        </div>
+        <div class="card mb-4"><div class="card-header"><h5 class="card-title mb-0">Links rastreados</h5><div class="fs-12 text-muted">Use um link diferente em cada lugar e veja qual traz venda</div></div>
+            <div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Nome</th><th>Link</th><th>Onde está</th><th class="text-end">Cliques</th><th class="text-end">Leads</th><th class="text-end">Vendas</th><th></th></tr></thead><tbody id="links"></tbody></table></div></div>
+        <div class="row g-4">
+            <div class="col-xl-5"><div class="card h-100"><div class="card-header"><h5 class="card-title mb-0">O que os visitantes fazem no site</h5><div class="fs-12 text-muted">Eventos dos últimos 30 dias</div></div>
+                <div class="card-body"><div id="g-eventos"></div></div></div></div>
+            <div class="col-xl-7"><div class="card h-100"><div class="card-header"><h5 class="card-title mb-0">Conversões enviadas</h5><div class="fs-12 text-muted">Lead, visita e venda mandados ao Meta (API de conversões) e ao Google</div></div>
+                <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Quando</th><th>Evento</th><th>Cliente</th><th class="text-end">Valor</th><th>Enviado</th></tr></thead><tbody>
+                ${conv.map((c) => `<tr><td class="fs-13 text-muted">${fmt.data(c.quando)}</td><td>${c.evento === 'Venda' ? '<span class="badge bg-success-subtle text-success">Venda</span>' : c.evento === 'Visita' ? '<span class="badge bg-info-subtle text-info">Visita</span>' : '<span class="badge bg-light text-body">Lead</span>'}</td><td><a href="lead.html?id=${c.l.id}">${esc(c.l.nome)}</a></td><td class="text-end">${c.valor ? fmt.preco(c.valor) : '—'}</td><td class="fs-13"><span class="text-success"><i class="ri-meta-fill"></i> <i class="ri-check-line"></i></span> ${['meta', 'portal', 'site'].includes(c.l.origem) || c.evento === 'Lead' ? '' : ''}<span class="text-success ms-1"><i class="ri-google-fill"></i> <i class="ri-check-line"></i></span></td></tr>`).join('')}
+                </tbody></table></div></div></div>
+        </div>
+        <div class="modal-proto" id="m-link"><div class="box"><form class="p-4" id="f-link">
+            <h5 class="mb-3">Criar link rastreado</h5>
+            <div class="mb-2"><label class="form-label">Nome</label><input class="form-control" name="nome" required placeholder="Ex.: Panfleto do feirão"></div>
+            <div class="mb-2"><label class="form-label">Para onde leva</label><select class="form-select" name="destino"><option>WhatsApp da loja, com captação de nome e telefone</option><option>Página do estoque</option>${Store.publicados().slice(0, 6).map((v) => `<option>Página do ${esc(fmt.titulo(v))}</option>`).join('')}</select></div>
+            <div class="mb-2"><label class="form-label">Onde vai ser usado</label><input class="form-control" name="onde" placeholder="Ex.: Panfleto entregue no centro"></div>
+            <div class="d-flex justify-content-end gap-2 mt-4"><button type="button" class="btn btn-light" data-close>Cancelar</button><button class="btn btn-primary">Criar link</button></div>
+        </form></div></div>`;
+
+        function tabela() {
+            document.getElementById('links').innerHTML = links.map((x) => `<tr><td class="fw-medium">${esc(x.nome)}</td><td><span class="code-link">${x.curto === 'automático' ? 'automático' : `${LOJA.dominio}/${x.curto}`}</span></td><td class="fs-13 text-muted">${esc(x.onde)}</td><td class="text-end">${x.cliques}</td><td class="text-end">${x.leads}</td><td class="text-end fw-semibold">${x.vendas}</td><td class="text-end">${x.curto === 'automático' ? '' : `<button class="btn btn-sm btn-light" data-copiar="${LOJA.dominio}/${x.curto}" title="Copiar"><i class="ri-file-copy-line"></i></button>`}</td></tr>`).join('');
+        }
+        tabela();
+        Chart.bars(document.getElementById('g-eventos'), { rotuloW: 170, rows: [['Visitou um carro', 3410], ['Abriu as fotos', 2280], ['Clicou no WhatsApp', 486], ['Salvou nos favoritos', 160], ['Simulou financiamento', 212], ['Enviou formulário', 74], ['Comparou carros', 98]].map(([r, v]) => ({ rotulo: r, valor: v })).sort((a, b) => b.valor - a.valor) });
+
+        const m = document.getElementById('m-link');
+        document.getElementById('b-link').onclick = () => m.classList.add('show');
+        m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('show'); };
+        document.getElementById('f-link').onsubmit = (e) => {
+            e.preventDefault();
+            const d = Object.fromEntries(new FormData(e.target));
+            links.unshift({ nome: d.nome, curto: `w/${slug(d.nome).slice(0, 20)}`, onde: d.onde || '—', cliques: 0, leads: 0, vendas: 0 });
+            tabela(); m.classList.remove('show'); e.target.reset();
+            avisar('Link criado. Cada clique nele fica registrado com o nome do link.');
+        };
+        document.getElementById('links').onclick = (e) => { const b = e.target.closest('[data-copiar]'); if (b) { navigator.clipboard?.writeText(`https://${b.dataset.copiar}`); avisar('Link copiado.'); } };
+    }
+</script>
+</body>
+</html>

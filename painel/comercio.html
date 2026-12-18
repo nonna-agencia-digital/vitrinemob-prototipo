@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Central de Comércio · Painel da loja</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const el = painel({ ativo: 'comercio', modulo: 'comercio', titulo: 'Central de Comércio', subtitulo: 'Todos os leads da loja num funil só, com a origem e o carro de interesse. Arraste o cartão para mudar a etapa.',
+        acoes: '<button class="btn btn-light btn-sm" id="b-dist"><i class="ri-shuffle-line"></i> Distribuição</button><button class="btn btn-primary btn-sm" id="b-novo"><i class="ri-add-line"></i> Novo lead</button>' });
+    if (el) {
+        el.innerHTML = `
+        <div class="card mb-3"><div class="card-body py-3 d-flex flex-wrap gap-2 align-items-center">
+            <div class="position-relative" style="min-width:220px"><input class="form-control form-control-sm" style="padding-left:28px" id="f-busca" placeholder="Buscar por nome ou telefone"><i class="ri-search-line position-absolute text-muted" style="left:9px;top:7px"></i></div>
+            <select class="form-select form-select-sm w-auto" id="f-vend"><option value="">Todos os vendedores</option>${VENDEDORES.map((v) => `<option value="${v.id}">${esc(v.nome)}</option>`).join('')}</select>
+            <select class="form-select form-select-sm w-auto" id="f-orig"><option value="">Todas as origens</option>${ORIGENS.map((o) => `<option value="${o.key}">${esc(o.nome)}</option>`).join('')}</select>
+            <select class="form-select form-select-sm w-auto" id="f-temp"><option value="">Qualquer temperatura</option><option value="quente">Quentes</option><option value="morno">Mornos</option><option value="frio">Frios</option></select>
+            <span class="ms-auto fs-13 text-muted" id="f-total"></span>
+        </div></div>
+        <div class="kanban" id="kanban"></div>
+        <div class="modal-proto" id="m-dist"><div class="box"><div class="p-4">
+            <h5 class="mb-1">Distribuição de leads</h5><p class="text-muted fs-13">Como os leads novos são entregues para a equipe.</p>
+            ${[['rodizio', 'Rodízio', 'Um lead para cada vendedor, na ordem, entre quem está de plantão.'], ['tipo', 'Por tipo de carro', 'Picapes para o Diego, SUVs para a Bruna e a Lívia, o resto em rodízio.'], ['manual', 'Manual', 'O gerente escolhe quem atende cada lead.']].map(([k, t, d]) => `<label class="d-flex gap-3 border rounded-3 p-3 mb-2"><input type="radio" name="dist" value="${k}" class="form-check-input mt-1"><span><b>${t}</b><br><span class="fs-13 text-muted">${d}</span></span></label>`).join('')}
+            <label class="d-flex gap-2 align-items-center mt-3 fs-14"><input type="checkbox" class="form-check-input mt-0" checked> Se o vendedor não responder em 15 minutos, passar para o próximo</label>
+            <div class="d-flex justify-content-end gap-2 mt-4"><button class="btn btn-light" data-close>Cancelar</button><button class="btn btn-primary" id="dist-ok">Salvar</button></div>
+        </div></div></div>
+        <div class="modal-proto" id="m-novo"><div class="box"><form class="p-4" id="f-novo">
+            <h5 class="mb-3">Novo lead</h5>
+            <div class="mb-2"><label class="form-label">Nome</label><input class="form-control" name="nome" required></div>
+            <div class="mb-2"><label class="form-label">Telefone</label><input class="form-control" name="telefone" required placeholder="(49) 99999-9999"></div>
+            <div class="mb-2"><label class="form-label">Origem</label><select class="form-select" name="origem">${ORIGENS.map((o) => `<option value="${o.key}">${esc(o.nome)}</option>`).join('')}</select></div>
+            <div class="mb-2"><label class="form-label">Carro de interesse</label><select class="form-select" name="veiculo"><option value="">Nenhum</option>${Store.veiculos().map((v) => `<option value="${v.id}">${esc(fmt.titulo(v))} ${fmt.anos(v)}</option>`).join('')}</select></div>
+            <div class="d-flex justify-content-end gap-2 mt-4"><button type="button" class="btn btn-light" data-close>Cancelar</button><button class="btn btn-primary">Cadastrar</button></div>
+        </form></div></div>`;
+
+        const veics = Object.fromEntries(Store.veiculos().map((v) => [v.id, v]));
+        const f = () => ({ busca: document.getElementById('f-busca').value.toLowerCase(), vend: document.getElementById('f-vend').value, orig: document.getElementById('f-orig').value, temp: document.getElementById('f-temp').value });
+
+        function render() {
+            const q = f();
+            const leads = Store.leads().filter((l) => (!q.busca || l.nome.toLowerCase().includes(q.busca) || l.telefone.includes(q.busca))
+                && (!q.vend || l.vendedor === Number(q.vend)) && (!q.orig || l.origem === q.orig) && (!q.temp || l.temperatura === q.temp));
+            document.getElementById('f-total').textContent = `${leads.length} leads`;
+            document.getElementById('kanban').innerHTML = ETAPAS.map((e) => {
+                const ls = leads.filter((l) => l.etapa === e.key);
+                const total = ls.reduce((s, l) => s + (l.valor ?? veics[l.veiculo]?.preco ?? 0), 0);
+                return `<div class="kan-col" data-etapa="${e.key}">
+                    <div class="kan-head"><span><span class="badge bg-${e.cor} rounded-pill me-1">&nbsp;</span>${e.nome} <span class="text-muted fw-normal">${ls.length}</span></span><span class="fs-12 text-muted fw-normal">${total ? fmt.mil(total) : ''}</span></div>
+                    ${ls.map((l) => {
+                        const v = veics[l.veiculo];
+                        const vd = vendedor(l.vendedor);
+                        const espera = Math.round((Date.now() - new Date(l.criado)) / 60000);
+                        return `<div class="kan-card" draggable="true" data-id="${l.id}">
+                            <div class="d-flex justify-content-between gap-2"><span class="nome">${esc(l.nome)}</span>${l.etapa === 'novo' && espera > 15 ? `<span class="sla"><i class="ri-alarm-warning-line"></i> ${fmt.min(espera)}</span>` : badgeTemp(l.temperatura)}</div>
+                            ${v ? `<div class="car">${thumb(v, '')}<span>${esc(fmt.titulo(v))} ${v.ano_mod}<br><b class="text-body">${fmt.preco(v.preco)}</b></span></div>` : '<div class="car">Sem carro definido</div>'}
+                            <div class="foot"><span class="fs-12 text-muted"><i class="${origem(l.origem).icon}"></i> ${esc(origem(l.origem).nome)}</span><span title="${esc(vd.nome)}">${avatar(vd.nome, vd.cor)}</span></div>
+                            ${l.perda ? `<div class="fs-12 text-muted mt-1">Motivo: ${esc(l.perda)}</div>` : ''}
+                        </div>`;
+                    }).join('')}
+                </div>`;
+            }).join('');
+        }
+        render();
+        ['f-busca', 'f-vend', 'f-orig', 'f-temp'].forEach((id) => document.getElementById(id).addEventListener('input', render));
+
+        // Arrastar entre etapas
+        const kan = document.getElementById('kanban');
+        let arrastando = null;
+        kan.addEventListener('dragstart', (e) => { const c = e.target.closest('.kan-card'); if (c) { arrastando = c.dataset.id; c.classList.add('dragging'); } });
+        kan.addEventListener('dragend', (e) => { e.target.closest('.kan-card')?.classList.remove('dragging'); });
+        kan.addEventListener('dragover', (e) => { const col = e.target.closest('.kan-col'); if (col) { e.preventDefault(); document.querySelectorAll('.kan-col').forEach((c) => c.classList.toggle('over', c === col)); } });
+        kan.addEventListener('drop', (e) => {
+            const col = e.target.closest('.kan-col');
+            document.querySelectorAll('.kan-col').forEach((c) => c.classList.remove('over'));
+            if (!col || !arrastando) return;
+            const nova = col.dataset.etapa;
+            const campos = { etapa: nova };
+            if (nova === 'perdido') {
+                const m = prompt(`Por que perdemos esse lead?\n\n${MOTIVOS_PERDA.map((x, i) => `${i + 1}. ${x}`).join('\n')}`, '1');
+                if (m === null) return;
+                campos.perda = MOTIVOS_PERDA[Number(m) - 1] ?? m;
+            }
+            if (nova === 'vendido') {
+                const l = Store.lead(arrastando);
+                campos.valor = veics[l.veiculo]?.preco ?? 0;
+                avisar('Venda registrada. A conversão foi enviada ao Meta e ao Google para os anúncios aprenderem.', 4500);
+            } else avisar(`Lead movido para ${etapa(nova).nome}.`);
+            Store.atualizarLead(arrastando, campos);
+            arrastando = null;
+            render();
+        });
+        kan.addEventListener('click', (e) => { const c = e.target.closest('.kan-card'); if (c) location.href = `lead.html?id=${c.dataset.id}`; });
+
+        // Janelas
+        const abrir = (id) => document.getElementById(id).classList.add('show');
+        document.querySelectorAll('.modal-proto').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('show'); }));
+        document.getElementById('b-dist').onclick = () => { document.querySelector(`[name=dist][value=${Store.load().distribuicao}]`).checked = true; abrir('m-dist'); };
+        document.getElementById('dist-ok').onclick = () => { const d = Store.load(); d.distribuicao = document.querySelector('[name=dist]:checked').value; Store.save(d); document.getElementById('m-dist').classList.remove('show'); avisar('Distribuição salva.'); };
+        document.getElementById('b-novo').onclick = () => abrir('m-novo');
+        document.getElementById('f-novo').onsubmit = (e) => {
+            e.preventDefault();
+            const d = Object.fromEntries(new FormData(e.target));
+            const l = Store.novoLead({ nome: d.nome, telefone: d.telefone, origem: d.origem, veiculo: d.veiculo ? Number(d.veiculo) : null });
+            document.getElementById('m-novo').classList.remove('show');
+            e.target.reset();
+            render();
+            avisar(`Lead cadastrado e entregue para ${vendedor(l.vendedor).nome}.`);
+        };
+    }
+</script>
+</body>
+</html>

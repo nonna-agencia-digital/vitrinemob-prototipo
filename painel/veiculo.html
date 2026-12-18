@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Veículo · Arkanno CMS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const original = params().id ? Store.veiculo(params().id) : null;
+    const v = original ? structuredClone(original) : { marca: '', modelo: '', versao: '', ano_fab: '', ano_mod: '', km: '', preco: '', cambio: 'Automático', combustivel: 'Flex', categoria: 'SUV', cor: '', portas: 4, final_placa: '', opcionais: [], descricao: '', fotos: [], destaque: false, status: 'disponivel', publicado: true };
+    const el = painel({
+        ativo: original ? 'veiculos' : 'novo',
+        titulo: original ? `${esc(fmt.titulo(original))} <span class="text-muted fw-normal fs-15">${esc(original.versao)}</span>` : 'Novo veículo',
+        subtitulo: original ? `Cadastrado em ${fmt.data(original.criado)}` : 'Preencha os dados e envie as fotos. Ao salvar publicado, o veículo aparece no site na hora.',
+        acoes: `<a href="veiculos.html" class="btn btn-light btn-sm"><i class="ri-arrow-left-line"></i> Veículos</a>${original ? `<a href="../loja/veiculo.html?id=${original.id}" target="_blank" class="btn btn-light btn-sm"><i class="ri-external-link-line"></i> Ver no site</a>` : ''}`,
+    });
+
+    const opt = (lista, atual) => lista.map((x) => `<option ${String(x) === String(atual) ? 'selected' : ''}>${esc(x)}</option>`).join('');
+    const anos = Array.from({ length: 16 }, (_, i) => new Date().getFullYear() + 1 - i);
+    const campo = (rotulo, html, col = 'col-md-6', ajuda = '') => `<div class="${col}"><label class="form-label fw-medium">${rotulo}</label>${html}${ajuda ? `<div class="form-text">${ajuda}</div>` : ''}</div>`;
+    const contatos = original ? Store.leads().filter((c) => c.veiculo === original.id) : [];
+
+    el.innerHTML = `
+    <form id="form" novalidate>
+    <div class="row g-4">
+        <div class="col-xl-8">
+            ${original ? '' : `<div class="card mb-4" style="border:1px solid #d9e6fb;background:linear-gradient(180deg,#f5f9ff,#fff)"><div class="card-body d-flex flex-wrap gap-3 align-items-end">
+                <div class="flex-grow-1"><div class="fw-semibold text-primary"><i class="ri-sparkling-2-fill"></i> Cadastro rápido pela placa</div><div class="fs-13 text-muted">Digite a placa: a ficha, a tabela FIPE e o preço médio da região vêm sozinhos. Depois é só enviar as fotos.</div></div>
+                <input class="form-control text-uppercase" id="placa" placeholder="ABC1D23" maxlength="7" style="max-width:150px;letter-spacing:2px;font-weight:600">
+                <button type="button" class="btn btn-primary" id="b-placa"><i class="ri-search-line"></i> Buscar dados</button>
+                <div class="w-100 fs-13" id="placa-res"></div></div></div>`}
+            <div class="card mb-4"><div class="card-header"><h5 class="card-title mb-0">Dados do veículo</h5></div><div class="card-body"><div class="row g-3">
+                ${campo('Marca *', `<select name="marca" class="form-select" required><option value="">Escolha</option>${opt(MARCAS, v.marca)}</select>`, 'col-md-4')}
+                ${campo('Modelo *', `<input name="modelo" class="form-control" required value="${esc(v.modelo)}" placeholder="Ex.: Compass">`, 'col-md-4')}
+                ${campo('Versão *', `<input name="versao" class="form-control" required value="${esc(v.versao)}" placeholder="Ex.: Longitude 1.3 Turbo">`, 'col-md-4')}
+                ${campo('Ano de fabricação *', `<select name="ano_fab" class="form-select" required><option value="">Ano</option>${opt(anos, v.ano_fab)}</select>`, 'col-md-3 col-6')}
+                ${campo('Ano do modelo *', `<select name="ano_mod" class="form-select" required><option value="">Ano</option>${opt(anos, v.ano_mod)}</select>`, 'col-md-3 col-6')}
+                ${campo('Quilometragem *', `<div class="input-group"><input name="km" class="form-control" inputmode="numeric" required value="${v.km === '' ? '' : Number(v.km).toLocaleString('pt-BR')}" data-num><span class="input-group-text">km</span></div>`, 'col-md-3 col-6')}
+                ${campo('Preço *', `<div class="input-group"><span class="input-group-text">R$</span><input name="preco" class="form-control" inputmode="numeric" required value="${v.preco === '' ? '' : Number(v.preco).toLocaleString('pt-BR')}" data-num></div>`, 'col-md-3 col-6')}
+                ${campo('Categoria', `<select name="categoria" class="form-select">${opt(CATEGORIAS, v.categoria)}</select>`, 'col-md-3 col-6')}
+                ${campo('Câmbio', `<select name="cambio" class="form-select">${opt(CAMBIOS, v.cambio)}</select>`, 'col-md-3 col-6')}
+                ${campo('Combustível', `<select name="combustivel" class="form-select">${opt(COMBUSTIVEIS, v.combustivel)}</select>`, 'col-md-3 col-6')}
+                ${campo('Cor', `<input name="cor" class="form-control" value="${esc(v.cor)}" placeholder="Ex.: Prata">`, 'col-md-3 col-6')}
+                ${campo('Portas', `<select name="portas" class="form-select">${opt([2, 3, 4, 5], v.portas)}</select>`, 'col-md-3 col-6')}
+                ${campo('Final da placa', `<select name="final_placa" class="form-select"><option value="">—</option>${opt([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], v.final_placa)}</select>`, 'col-md-3 col-6', 'Só o final aparece no site.')}
+            </div></div></div>
+
+            <div class="card mb-4"><div class="card-header d-flex justify-content-between align-items-center"><h5 class="card-title mb-0">Fotos</h5><span class="fs-13 text-muted" id="foto-info"></span></div><div class="card-body">
+                <label class="dropzone d-block" id="drop"><i class="ri-image-add-line fs-1 d-block"></i><b>Arraste as fotos aqui</b> ou clique para escolher<div class="fs-13 mt-1">A primeira é a capa. Arraste para mudar a ordem. As fotos são reduzidas e convertidas sozinhas.</div>
+                    <input type="file" id="arquivos" accept="image/*" multiple hidden></label>
+                <div class="photos" id="fotos"></div>
+            </div></div>
+
+            <div class="card mb-4"><div class="card-header d-flex justify-content-between align-items-center"><h5 class="card-title mb-0">Opcionais</h5><span class="fs-13 text-muted" id="opc-n"></span></div><div class="card-body">
+                <div class="opc-grid">${OPCIONAIS.map((o, i) => `<div class="form-check"><input class="form-check-input" type="checkbox" id="o${i}" value="${esc(o)}" ${v.opcionais.includes(o) ? 'checked' : ''} data-opc><label class="form-check-label" for="o${i}">${esc(o)}</label></div>`).join('')}</div>
+            </div></div>
+
+            <div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h5 class="card-title mb-0">Descrição</h5>
+                <button type="button" class="btn btn-sm btn-light-primary" id="sugerir"><i class="ri-sparkling-2-line"></i> Sugerir texto com IA</button></div>
+                <div class="card-body"><textarea name="descricao" class="form-control" rows="5" placeholder="Estado de conservação, revisões, garantia...">${esc(v.descricao)}</textarea>
+                <div class="form-text">A IA escreve a partir dos dados e opcionais; você revisa antes de salvar.</div></div></div>
+        </div>
+
+        <div class="col-xl-4"><div class="sticky-col">
+            <div class="card mb-4"><div class="card-header"><h5 class="card-title mb-0">Publicação</h5></div><div class="card-body">
+                <label class="form-label fw-medium">Situação</label>
+                <select name="status" class="form-select mb-3">${Object.entries(STATUS).map(([k, t]) => `<option value="${k}" ${v.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+                <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="publicado" id="publicado" ${v.publicado ? 'checked' : ''}><label class="form-check-label" for="publicado">Publicado no site</label></div>
+                <div class="form-check form-switch mb-4"><input class="form-check-input" type="checkbox" name="destaque" id="destaque" ${v.destaque ? 'checked' : ''}><label class="form-check-label" for="destaque">Destaque na página inicial</label></div>
+                <button class="btn btn-primary w-100" type="submit"><i class="ri-save-3-line"></i> Salvar veículo</button>
+                ${original ? '<button class="btn btn-link text-danger w-100 mt-2" type="button" id="excluir">Excluir veículo</button>' : ''}
+                <div class="alert alert-success fs-14 mt-3 mb-0 d-none" id="salvo"></div>
+            </div></div>
+
+            <div class="card mb-4"><div class="card-header d-flex justify-content-between align-items-center"><h5 class="card-title mb-0">SEO</h5><span class="badge" id="seo-nota"></span></div><div class="card-body">
+                <div class="fs-13 text-muted mb-2">Prévia no Google, montada sozinha a partir dos dados:</div>
+                <div class="google-preview border rounded-3 p-3 mb-3"><div class="url" id="g-url"></div><div class="t" id="g-title"></div><div class="d" id="g-desc"></div></div>
+                <ul class="list-unstyled fs-13 mb-0" id="seo-check"></ul>
+            </div></div>
+
+            ${original ? `<div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h5 class="card-title mb-0">Leads deste veículo</h5><a class="btn btn-sm btn-light" href="comercio.html">Ver</a></div><div class="card-body">
+                <div class="d-flex gap-4"><div><div class="fs-22 fw-semibold">${contatos.length}</div><div class="fs-13 text-muted">leads</div></div><div><div class="fs-22 fw-semibold">${original.visitas}</div><div class="fs-13 text-muted">visitas</div></div></div>
+            </div></div>` : ''}
+        </div></div>
+    </div>
+    </form>`;
+
+    const form = document.getElementById('form');
+    const num = (s) => Number(String(s).replace(/\D/g, '')) || '';
+
+    // Número com separador de milhar enquanto digita
+    form.addEventListener('input', (e) => {
+        if (e.target.value) e.target.classList.remove('is-invalid');
+        if ('num' in e.target.dataset) { const n = num(e.target.value); e.target.value = n === '' ? '' : n.toLocaleString('pt-BR'); }
+        if ('opc' in e.target.dataset) contarOpcionais();
+        seo();
+    });
+    form.addEventListener('change', (e) => { if (e.target.value) e.target.classList.remove('is-invalid'); seo(); });
+    const contarOpcionais = () => { document.getElementById('opc-n').textContent = `${form.querySelectorAll('[data-opc]:checked').length} marcados`; };
+
+    // Fotos: reduz para 1280px em JPEG, para caber no navegador (no sistema real, vira WebP em vários tamanhos).
+    const fotosEl = document.getElementById('fotos');
+    function desenharFotos() {
+        document.getElementById('foto-info').textContent = `${v.fotos.length} foto(s)`;
+        fotosEl.innerHTML = v.fotos.map((f, i) => `<div class="photo-item ${i ? '' : 'capa'}" draggable="true" data-i="${i}"><img src="${esc(src(f))}" alt="">${i ? '' : '<span class="capa-tag">Capa</span>'}
+            <div class="acts">${i ? `<button type="button" title="Usar como capa" data-capa="${i}"><i class="ri-star-line"></i></button>` : ''}<button type="button" title="Remover" data-del="${i}"><i class="ri-delete-bin-line"></i></button></div></div>`).join('');
+    }
+    function reduzir(file) {
+        return new Promise((ok) => {
+            const r = new FileReader();
+            r.onload = () => { const img = new Image(); img.onload = () => {
+                const w = Math.min(1280, img.width); const c = document.createElement('canvas');
+                c.width = w; c.height = Math.round(img.height * (w / img.width));
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                ok(c.toDataURL('image/jpeg', 0.78));
+            }; img.src = r.result; };
+            r.readAsDataURL(file);
+        });
+    }
+    async function adicionar(files) {
+        for (const f of [...files].filter((f) => f.type.startsWith('image/'))) v.fotos.push(await reduzir(f));
+        desenharFotos(); seo();
+    }
+    const drop = document.getElementById('drop');
+    document.getElementById('arquivos').onchange = (e) => adicionar(e.target.files);
+    drop.ondragover = (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); drop.classList.add('over'); } };
+    drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); adicionar(e.dataTransfer.files); };
+    fotosEl.onclick = (e) => {
+        const del = e.target.closest('[data-del]'); const capa = e.target.closest('[data-capa]');
+        if (del) v.fotos.splice(Number(del.dataset.del), 1);
+        if (capa) v.fotos.unshift(...v.fotos.splice(Number(capa.dataset.capa), 1));
+        if (del || capa) { desenharFotos(); seo(); }
+    };
+    let arrastando = null;
+    fotosEl.ondragstart = (e) => { arrastando = Number(e.target.dataset.i); e.target.classList.add('dragging'); };
+    fotosEl.ondragend = () => { arrastando = null; desenharFotos(); };
+    fotosEl.ondragover = (e) => { const alvo = e.target.closest('.photo-item'); if (arrastando !== null && alvo) e.preventDefault(); };
+    fotosEl.ondrop = (e) => {
+        const alvo = e.target.closest('.photo-item'); if (arrastando === null || !alvo) return;
+        e.preventDefault();
+        v.fotos.splice(Number(alvo.dataset.i), 0, ...v.fotos.splice(arrastando, 1));
+        arrastando = null; desenharFotos(); seo();
+    };
+
+    function dados() {
+        const f = new FormData(form);
+        return { ...v, marca: f.get('marca'), modelo: f.get('modelo').trim(), versao: f.get('versao').trim(), ano_fab: Number(f.get('ano_fab')) || '', ano_mod: Number(f.get('ano_mod')) || '',
+            km: num(f.get('km')), preco: num(f.get('preco')), categoria: f.get('categoria'), cambio: f.get('cambio'), combustivel: f.get('combustivel'), cor: f.get('cor').trim(),
+            portas: Number(f.get('portas')), final_placa: f.get('final_placa') === '' ? '' : Number(f.get('final_placa')), descricao: f.get('descricao').trim(),
+            opcionais: [...form.querySelectorAll('[data-opc]:checked')].map((c) => c.value), status: f.get('status'), publicado: f.get('publicado') === 'on', destaque: f.get('destaque') === 'on' };
+    }
+
+    // Prévia do Google e nota de SEO, como na aba de SEO das páginas do CMS
+    function seo() {
+        const d = dados();
+        const titulo = d.marca && d.modelo ? `${d.marca} ${d.modelo} ${d.versao} ${d.ano_fab ? `${d.ano_fab}/${d.ano_mod}` : ''}`.replace(/\s+/g, ' ').trim() : 'Marca Modelo Versão Ano';
+        const desc = d.descricao || `${titulo}${d.km !== '' ? `, ${fmt.km(d.km)}` : ''}${d.preco ? ` por ${fmt.preco(d.preco)}` : ''}. Seminovo com garantia na ${LOJA.nome}, em ${LOJA.cidade}.`;
+        document.getElementById('g-url').textContent = `garagemprime.com.br › estoque › ${slug(titulo)}`;
+        document.getElementById('g-title').textContent = `${titulo} | ${LOJA.nome}`.slice(0, 65);
+        document.getElementById('g-desc').textContent = desc.length > 155 ? desc.slice(0, 152) + '…' : desc;
+        const regras = [
+            [d.marca && d.modelo && d.versao, 'Título com marca, modelo e versão'],
+            [d.ano_fab && d.preco, 'Ano e preço informados (aparecem no Google)'],
+            [v.fotos.length >= 5, `Pelo menos 5 fotos (${v.fotos.length})`],
+            [d.descricao.length >= 120, 'Descrição com 120 caracteres ou mais'],
+            [d.opcionais.length >= 5, 'Opcionais preenchidos'],
+        ];
+        const nota = Math.round(regras.filter(([ok]) => ok).length / regras.length * 100);
+        const badge = document.getElementById('seo-nota');
+        badge.textContent = `${nota} · ${nota >= 80 ? 'Boa' : nota >= 50 ? 'Regular' : 'Fraca'}`;
+        badge.className = `badge bg-${nota >= 80 ? 'success' : nota >= 50 ? 'warning' : 'danger'}-subtle text-${nota >= 80 ? 'success' : nota >= 50 ? 'warning' : 'danger'}`;
+        document.getElementById('seo-check').innerHTML = regras.map(([ok, t]) => `<li class="mb-1"><i class="${ok ? 'ri-checkbox-circle-fill text-success' : 'ri-close-circle-line text-danger'}"></i> ${t}</li>`).join('');
+    }
+
+
+    // Cadastro pela placa: no sistema real, vem de um fornecedor de dados veiculares e da média do VitrineMob.
+    document.getElementById('b-placa')?.addEventListener('click', () => {
+        const p = document.getElementById('placa').value.toUpperCase();
+        if (!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(p)) { avisar('Digite uma placa válida, como ABC1D23.'); return; }
+        const set = (n, val) => { const c = form.querySelector(`[name=${n}]`); if (c) { c.value = val; c.dispatchEvent(new Event('input', { bubbles: true })); } };
+        set('marca', 'Jeep'); set('modelo', 'Renegade'); set('versao', 'Sport 1.3 Turbo'); set('ano_fab', 2022); set('ano_mod', 2023); set('cambio', 'Automático'); set('combustivel', 'Flex'); set('categoria', 'SUV'); set('cor', 'Vermelho'); set('final_placa', Number(p.at(-1)));
+        set('preco', (112900).toLocaleString('pt-BR'));
+        document.getElementById('placa-res').innerHTML = '<span class="text-success"><i class="ri-checkbox-circle-fill"></i> Jeep Renegade Sport 1.3 Turbo 2022/2023 encontrado.</span> FIPE: <b>R$ 114.300</b> · média da região no VitrineMob: <b>R$ 113.800</b> · 365 buscas por esse modelo no mês. Preço sugerido: <b>R$ 112.900</b>.';
+        avisar('Dados preenchidos pela placa. Confira a quilometragem e envie as fotos.');
+    });
+
+    // "IA": monta um texto a partir dos campos. No sistema real, vem da IA central da Nonna.
+    document.getElementById('sugerir').onclick = () => {
+        const d = dados();
+        if (!d.marca || !d.modelo) { avisar('Preencha pelo menos marca e modelo para a IA escrever.'); return; }
+        const destaques = d.opcionais.slice(0, 5).join(', ').toLowerCase();
+        const texto = `${d.marca} ${d.modelo} ${d.versao} ${d.ano_fab}/${d.ano_mod}${d.cor ? `, na cor ${d.cor.toLowerCase()}` : ''}, com ${d.km !== '' ? fmt.km(d.km) : 'baixa quilometragem'} e câmbio ${d.cambio.toLowerCase()}. `
+            + (destaques ? `Vem equipado com ${destaques}${d.opcionais.length > 5 ? ' e muito mais' : ''}. ` : '')
+            + `Veículo revisado, com laudo cautelar aprovado e garantia de 1 ano para motor e câmbio. Aceitamos seu usado na troca e financiamos em até 60x. Agende seu test drive!`;
+        const area = form.querySelector('[name=descricao]');
+        area.value = '';
+        let i = 0;
+        const t = setInterval(() => { area.value += texto.slice(i, i + 4); i += 4; if (i >= texto.length) { clearInterval(t); seo(); } }, 12);
+    };
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        form.querySelectorAll('[required]').forEach((c) => c.classList.toggle('is-invalid', !c.value));
+        const invalido = form.querySelector('.is-invalid');
+        if (invalido) { invalido.focus(); avisar('Preencha os campos obrigatórios marcados em vermelho.'); return; }
+        const salvo = Store.salvarVeiculo(dados());
+        if (!salvo) return;
+        history.replaceState(null, '', `veiculo.html?id=${salvo.id}`);
+        Object.assign(v, salvo);
+        const msg = document.getElementById('salvo');
+        msg.classList.remove('d-none');
+        msg.innerHTML = salvo.publicado && salvo.status !== 'vendido'
+            ? `<b>Salvo e publicado!</b> O veículo já está no estoque do site.<br><a href="../loja/veiculo.html?id=${salvo.id}" target="_blank" class="alert-link">Ver a página no site</a> · <a href="../estoque.html" target="_blank" class="alert-link">Ver o estoque</a>`
+            : '<b>Salvo.</b> Ele não aparece no site enquanto não estiver publicado e disponível.';
+        avisar('Veículo salvo.');
+    });
+    document.getElementById('excluir')?.addEventListener('click', () => {
+        if (!confirm('Excluir este veículo? Ele sai do site na hora.')) return;
+        Store.excluirVeiculo(original.id);
+        location.href = 'veiculos.html';
+    });
+
+    desenharFotos(); contarOpcionais(); seo();
+</script>
+</body>
+</html>

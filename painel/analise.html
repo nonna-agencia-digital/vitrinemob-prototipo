@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Análise de atendimento · Painel da loja</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const el = painel({ ativo: 'analise', modulo: 'analise', titulo: 'Análise de atendimento', subtitulo: 'A IA lê cada conversa encerrada, dá nota ao atendimento e mostra onde a venda escapou. Últimos 30 dias.',
+        acoes: '<button class="btn btn-light btn-sm" data-demo="Relatório semanal: toda segunda às 8h o dono recebe por e-mail o resumo do atendimento e o que treinar em cada vendedor."><i class="ri-mail-send-line"></i> Resumo semanal</button>' });
+    if (el) {
+        const n = numerosMes();
+        const notaLoja = VENDEDORES.reduce((s, v) => s + ANALISE[v.id].nota, 0) / VENDEDORES.length;
+        const perdidos = n.leads.filter((l) => l.etapa === 'perdido');
+        const porVend = VENDEDORES.map((v) => {
+            const ls = n.leads.filter((l) => l.vendedor === v.id);
+            const resp = ls.filter((l) => l.resposta_min != null);
+            return { v, ls, a: ANALISE[v.id], media: Math.round(resp.reduce((s, l) => s + l.resposta_min, 0) / (resp.length || 1)), vend: ls.filter((l) => l.etapa === 'vendido').length };
+        });
+        const diag = {
+            'Comprou em outra loja': 'O cliente esperou 2 dias por uma proposta por escrito e comprou num concorrente. A proposta não foi registrada no funil.',
+            'Financiamento recusado': 'O financiamento foi recusado e ninguém ofereceu um carro mais barato ou uma entrada maior.',
+            'Desistiu da compra': 'O cliente disse que ia pensar e não houve retorno depois disso. Um lembrete em 48 horas poderia ter retomado a conversa.',
+            'Preço acima do orçamento': 'O vendedor passou o preço sem valorizar o carro (laudo, garantia, preço abaixo da média) e não ofereceu outra opção.',
+            'Não respondeu mais': 'A primeira resposta levou mais de 40 minutos. O cliente já estava conversando com outra loja.',
+        };
+
+        el.innerHTML = `
+        <div class="stats mb-4">
+            ${stat('ri-star-smile-line', 'primary', 'Nota do atendimento da loja', `${notaLoja.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}<span class="fs-14 text-muted fw-normal"> / 10</span>`, `média da rede: ${REDE.nota.toLocaleString('pt-BR')}`)}
+            ${stat('ri-timer-flash-line', 'warning', 'Primeira resposta', fmt.min(n.resposta), `média da rede: ${REDE.resposta_min} min`)}
+            ${stat('ri-chat-check-line', 'success', 'Conversas analisadas', 214, 'cada uma analisada uma vez só')}
+            ${stat('ri-door-open-line', 'danger', 'Vendas que escaparam', perdidos.length, 'com o motivo apontado pela IA')}
+        </div>
+        <div class="row g-4 mb-4">${porVend.map(({ v, a, media, vend, ls }) => `
+            <div class="col-md-6 col-xxl-3"><div class="card h-100"><div class="card-body">
+                <div class="d-flex gap-2 align-items-center mb-3">${avatar(v.nome, v.cor, 'lg')}<div><div class="fw-semibold">${esc(v.nome)}</div><div class="fs-12 text-muted">${v.papel}</div></div><div class="ms-auto text-end"><div class="nota ${a.nota >= 8 ? 'text-success' : a.nota >= 7 ? 'text-warning' : 'text-danger'}">${a.nota.toLocaleString('pt-BR')}</div><div class="fs-11 text-muted">nota da IA</div></div></div>
+                <div class="d-flex justify-content-between fs-13 mb-1"><span class="text-muted">Primeira resposta</span><b class="${media > REDE.resposta_min ? 'delta-ruim' : ''}">${fmt.min(media)}</b></div>
+                <div class="d-flex justify-content-between fs-13 mb-1"><span class="text-muted">Leads atendidos</span><b>${ls.length}</b></div>
+                <div class="d-flex justify-content-between fs-13 mb-3"><span class="text-muted">Vendas</span><b>${vend} (${fmt.pct(vend / (ls.length || 1))})</b></div>
+                <div class="fs-12 fw-semibold text-success mb-1"><i class="ri-thumb-up-line"></i> Faz bem</div>
+                <ul class="fs-13 ps-3 mb-2">${a.pontos.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+                <div class="fs-12 fw-semibold text-danger mb-1"><i class="ri-focus-3-line"></i> Treinar</div>
+                <ul class="fs-13 ps-3 mb-0">${a.melhorar.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+            </div></div></div>`).join('')}
+        </div>
+        <div class="row g-4 mb-4">
+            <div class="col-xl-6"><div class="card h-100"><div class="card-header"><h5 class="card-title mb-0">Tempo de primeira resposta</h5><div class="fs-12 text-muted">Média por vendedor, em minutos. A média da rede é ${REDE.resposta_min} min.</div></div>
+                <div class="card-body"><div id="g-resp"></div></div></div></div>
+            <div class="col-xl-6"><div class="card h-100"><div class="card-header"><h5 class="card-title mb-0">Objeções mais comuns</h5><div class="fs-12 text-muted">O que os clientes mais falaram antes de desistir ou negociar</div></div>
+                <div class="card-body"><div id="g-obj"></div></div></div></div>
+        </div>
+        <div class="row g-4">
+            <div class="col-xl-8"><div class="card h-100"><div class="card-header"><h5 class="card-title mb-0">Vendas que escaparam</h5><div class="fs-12 text-muted">Leads perdidos e o que a IA viu nas conversas</div></div>
+                <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Cliente</th><th>Motivo</th><th>O que a IA viu</th><th>Vendedor</th></tr></thead><tbody>
+                ${perdidos.slice(0, 8).map((l) => `<tr><td><a href="lead.html?id=${l.id}" class="fw-medium">${esc(l.nome)}</a><div class="fs-12 text-muted">${esc(fmt.titulo(Store.veiculo(l.veiculo) ?? { marca: '', modelo: '' }))}</div></td><td class="fs-13">${esc(l.perda)}</td><td class="fs-13 text-muted" style="max-width:360px">${esc(diag[l.perda] ?? '')}</td><td>${avatar(vendedor(l.vendedor).nome, vendedor(l.vendedor).cor)}</td></tr>`).join('')}
+                </tbody></table></div></div></div>
+            <div class="col-xl-4">
+                ${iaCard('Resumo da semana', `<p class="mb-2">A loja respondeu mais rápido que a média da rede, mas ${((n) => n === 1 ? '<b>1 venda</b> escapou' : `<b>${n} vendas</b> escaparam`)(perdidos.filter((l) => l.perda === 'Não respondeu mais').length)} por demora à tarde.</p><p class="mb-2">A objeção que mais aparece é o preço. Em 6 de cada 10 casos, o carro já estava abaixo da média da região e o vendedor não falou isso.</p><p class="mb-0">Sugestão: ligar o repasse automático do lead depois de 15 minutos sem resposta.</p>`, '<a href="comercio.html" class="btn btn-sm btn-primary">Configurar distribuição</a>')}
+                <div class="card mt-4"><div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-3"><div><div class="fw-semibold">Comparar com a rede</div><div class="fs-13 text-muted">A loja envia só números anônimos (tempo de resposta, nota e conversão) e recebe a média das outras lojas. Nenhuma conversa sai deste site.</div></div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" checked id="rede" style="width:2.4em;height:1.3em"></div></div>
+                </div></div>
+            </div>
+        </div>`;
+
+        Chart.bars(document.getElementById('g-resp'), { rotuloW: 130, formato: (x) => `${x} min`, rows: porVend.map(({ v, media }) => ({ rotulo: v.nome, valor: media, cor: media > REDE.resposta_min ? COR.critico : COR.s1, extra: media > REDE.resposta_min ? 'acima da média da rede' : 'abaixo da média da rede' })).sort((a, b) => a.valor - b.valor) });
+        Chart.bars(document.getElementById('g-obj'), { rotuloW: 210, rows: OBJECOES.map((o) => ({ rotulo: o.texto, valor: o.qtd, extra: 'conversas' })) });
+        document.getElementById('rede').onchange = (e) => avisar(e.target.checked ? 'A loja voltou a participar da média da rede.' : 'A loja deixou de participar. As comparações com a rede somem desta tela.');
+    }
+</script>
+</body>
+</html>

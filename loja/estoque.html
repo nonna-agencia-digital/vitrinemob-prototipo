@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Estoque de seminovos · Garagem Prime</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="../painel/assets/css/icons.css">
+    <link rel="stylesheet" href="site.css">
+</head>
+<body data-page="estoque">
+
+<div class="page-head">
+    <div class="wrap">
+        <div class="crumbs"><a href="index.html">Início</a> › Estoque</div>
+        <h1>Estoque de seminovos</h1>
+    </div>
+</div>
+
+<div class="wrap stock">
+    <aside class="filters" id="filters">
+        <h3>Filtrar <button type="button" id="limpar">Limpar</button></h3>
+        <div class="field"><label for="f-q">Buscar</label><input id="f-q" placeholder="Modelo ou versão"></div>
+        <div class="field"><label for="f-marca">Marca</label><select id="f-marca"><option value="">Todas</option></select></div>
+        <div class="field"><label>Categoria</label><div class="chips" id="f-categoria"></div></div>
+        <div class="field"><label>Câmbio</label><div class="chips" id="f-cambio"></div></div>
+        <div class="field"><label>Combustível</label><div class="chips" id="f-combustivel"></div></div>
+        <div class="field"><label for="f-ano">Ano a partir de</label><select id="f-ano"><option value="">Qualquer</option></select></div>
+        <div class="field"><label for="f-preco">Preço até: <b id="f-preco-txt"></b></label><input type="range" id="f-preco" step="5000"></div>
+        <div class="field"><label for="f-km">Quilometragem até</label><select id="f-km"><option value="">Qualquer</option><option value="20000">20 mil km</option><option value="50000">50 mil km</option><option value="80000">80 mil km</option></select></div>
+    </aside>
+
+    <div>
+        <div class="stock-bar">
+            <div><b id="total"></b> <span class="crumbs" id="total-txt"></span></div>
+            <div style="display:flex;gap:10px;align-items:center">
+                <button class="btn btn-outline btn-sm filters-open" type="button" onclick="document.getElementById('filters').classList.toggle('open')"><i class="ri-filter-3-line"></i> Filtros</button>
+                <div class="field"><label for="ordem">Ordenar</label>
+                    <select id="ordem"><option value="recentes">Mais recentes</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option><option value="km">Menor km</option><option value="ano">Mais novos</option></select></div>
+            </div>
+        </div>
+        <div class="grid" id="lista"></div>
+    </div>
+</div>
+
+<script src="../assets/data.js"></script>
+<script src="site.js"></script>
+<script>
+    const estoque = Store.publicados();
+    const p = params();
+    const estado = { q: '', marca: p.marca ?? '', categoria: p.categoria ?? '', cambio: p.cambio ?? '', combustivel: '', ano: '', km: '', preco: Number(p.preco_max) || null };
+    const precoMax = Math.ceil(Math.max(...estoque.map((v) => v.preco), 50000) / 5000) * 5000;
+    const $ = (id) => document.getElementById(id);
+
+    $('f-marca').insertAdjacentHTML('beforeend', [...new Set(estoque.map((v) => v.marca))].sort().map((m) => `<option>${esc(m)}</option>`).join(''));
+    $('f-ano').insertAdjacentHTML('beforeend', [...new Set(estoque.map((v) => v.ano_mod))].sort().map((a) => `<option>${a}</option>`).join(''));
+    const preco = $('f-preco');
+    preco.min = 30000; preco.max = precoMax; preco.value = estado.preco ?? precoMax;
+
+    function chips(id, lista, chave) {
+        $(id).innerHTML = lista.map((x) => `<button type="button" class="chip ${estado[chave] === x ? 'on' : ''}" data-v="${esc(x)}">${esc(x)}</button>`).join('');
+        $(id).onclick = (e) => {
+            const b = e.target.closest('.chip');
+            if (!b) return;
+            estado[chave] = estado[chave] === b.dataset.v ? '' : b.dataset.v;
+            chips(id, lista, chave);
+            render();
+        };
+    }
+
+    function render() {
+        estado.q = $('f-q').value.trim().toLowerCase();
+        estado.marca = $('f-marca').value;
+        estado.ano = $('f-ano').value;
+        estado.km = $('f-km').value;
+        estado.preco = Number(preco.value);
+        $('f-preco-txt').textContent = fmt.preco(estado.preco);
+
+        let lista = estoque.filter((v) =>
+            (!estado.q || `${v.marca} ${v.modelo} ${v.versao}`.toLowerCase().includes(estado.q))
+            && (!estado.marca || v.marca === estado.marca)
+            && (!estado.categoria || v.categoria === estado.categoria)
+            && (!estado.cambio || v.cambio === estado.cambio)
+            && (!estado.combustivel || v.combustivel === estado.combustivel)
+            && (!estado.ano || v.ano_mod >= Number(estado.ano))
+            && (!estado.km || v.km <= Number(estado.km))
+            && v.preco <= estado.preco);
+
+        const ordem = { menor: (a, b) => a.preco - b.preco, maior: (a, b) => b.preco - a.preco, km: (a, b) => a.km - b.km, ano: (a, b) => b.ano_mod - a.ano_mod, recentes: (a, b) => b.criado.localeCompare(a.criado) }[$('ordem').value];
+        lista = lista.sort(ordem);
+
+        $('total').textContent = lista.length;
+        $('total-txt').textContent = lista.length === 1 ? 'veículo encontrado' : 'veículos encontrados';
+        $('lista').innerHTML = lista.length ? lista.map(cardVeiculo).join('') : '<div class="empty" style="grid-column:1/-1"><i class="ri-search-eye-line" style="font-size:40px"></i><p>Nenhum veículo com esses filtros.<br>Que tal falar com um consultor? Achamos o carro para você.</p><a class="btn btn-wa" href="#" data-wa><i class="ri-whatsapp-line"></i> Encomendar um veículo</a></div>';
+    }
+
+    $('f-marca').value = estado.marca;
+    chips('f-categoria', CATEGORIAS, 'categoria');
+    chips('f-cambio', CAMBIOS, 'cambio');
+    chips('f-combustivel', COMBUSTIVEIS, 'combustivel');
+    ['f-q', 'f-marca', 'f-ano', 'f-km', 'f-preco', 'ordem'].forEach((id) => $(id).addEventListener('input', render));
+    $('limpar').onclick = () => { location.href = 'estoque.html'; };
+    render();
+</script>
+</body>
+</html>

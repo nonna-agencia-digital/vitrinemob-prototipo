@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VitrineMob · Os carros das melhores lojas da região</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="../painel/assets/css/icons.css">
+    <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<section class="hero"><div class="wrap">
+    <h1>Diga o carro que você quer. <em>A gente acha</em> nas lojas da região.</h1>
+    <p class="lead">Estoque de lojas verificadas, atualizado direto do site de cada uma. Preço comparado com a região e conversa direto com o vendedor.</p>
+    <form class="assistente" action="busca.html">
+        <span class="ico"><i class="ri-sparkling-2-fill"></i></span>
+        <input name="q" placeholder="Ex.: SUV automático até 150 mil para a família" autocomplete="off" required>
+        <button class="btn btn-brand" type="submit"><i class="ri-search-line"></i> Buscar</button>
+    </form>
+    <div class="sugestoes" id="sugestoes"></div>
+    <div class="hero-num" id="hero-num"></div>
+</div></section>
+
+<div class="wrap"><div class="cats" id="cats"></div></div>
+
+<section class="bloco"><div class="wrap">
+    <div class="sec-head"><div><h2>Destaques da semana</h2><p>Anúncios em destaque nas lojas da rede.</p></div><a href="busca.html">Ver todos <i class="ri-arrow-right-line"></i></a></div>
+    <div class="grid-v" id="destaques"></div>
+</div></section>
+
+<section class="bloco cinza"><div class="wrap">
+    <div class="sec-head"><div><h2>Abaixo da média da região</h2><p>Carros com preço menor que o de anúncios parecidos (mesmo modelo, ano e quilometragem).</p></div><a href="busca.html?ordem=oportunidade">Ver oportunidades <i class="ri-arrow-right-line"></i></a></div>
+    <div class="grid-v" id="oportunidades"></div>
+</div></section>
+
+<section class="bloco" id="lojas"><div class="wrap">
+    <div class="sec-head"><div><h2>Lojas na VitrineMob</h2><p>Cada loja tem o próprio site. O portal mostra o estoque e leva você até ela.</p></div></div>
+    <div class="grid-lojas" id="grid-lojas"></div>
+</div></section>
+
+<section class="bloco cinza"><div class="wrap">
+    <div class="sec-head"><div><h2>Como funciona</h2></div></div>
+    <div class="passos">
+        <div class="passo"><i class="ri-sparkling-2-line"></i><h3>Conte o que procura</h3><p>Escreva do seu jeito. O assistente entende tipo de carro, faixa de preço, câmbio e cidade.</p></div>
+        <div class="passo"><i class="ri-scales-3-line"></i><h3>Compare com a região</h3><p>Cada anúncio mostra se o preço está abaixo, na média ou acima de carros parecidos.</p></div>
+        <div class="passo"><i class="ri-whatsapp-line"></i><h3>Fale direto com a loja</h3><p>Sua mensagem vai para a loja, que responde no WhatsApp. O portal não revende seus dados.</p></div>
+    </div>
+</div></section>
+
+<section class="bloco" id="anunciar"><div class="wrap">
+    <div class="cta-loja">
+        <div>
+            <span class="selo" style="background:rgba(255,255,255,.12);color:#fff">Para lojistas</span>
+            <h2 style="margin-top:12px">Seu site, seu domínio, seus leads. O portal só traz mais gente.</h2>
+            <p>O estoque entra sozinho a partir do seu site. Quem chama pelo portal cai no painel da sua loja, junto com os leads do site, do Instagram e do Google.</p>
+            <a class="btn btn-brand" href="../painel/index.html"><i class="ri-dashboard-line"></i> Ver o painel da loja</a>
+        </div>
+        <ul>
+            <li><i class="ri-checkbox-circle-fill"></i> Site da loja com domínio próprio e estoque com filtros</li>
+            <li><i class="ri-checkbox-circle-fill"></i> Central de Comércio com todos os leads num funil</li>
+            <li><i class="ri-checkbox-circle-fill"></i> WhatsApp com respostas sugeridas pela IA</li>
+            <li><i class="ri-checkbox-circle-fill"></i> Campanhas do Meta e do Google medidas até a venda</li>
+            <li><i class="ri-checkbox-circle-fill"></i> Preço comparado com a região e o que os compradores procuram</li>
+        </ul>
+    </div>
+</div></section>
+
+<script src="../assets/data.js"></script>
+<script src="portal.js"></script>
+<script>
+    const $ = (id) => document.getElementById(id);
+    ['SUV automático até 150 mil', 'picape diesel em Videira', 'primeiro carro até 70 mil', 'sedã com pouco km', 'carro para a família'].forEach((s) => {
+        $('sugestoes').insertAdjacentHTML('beforeend', `<button type="button">${esc(s)}</button>`);
+    });
+    $('sugestoes').onclick = (e) => { if (e.target.tagName === 'BUTTON') location.href = `busca.html?q=${encodeURIComponent(e.target.textContent)}`; };
+
+    $('hero-num').innerHTML = [[ANUNCIOS.length, 'carros anunciados'], [LOJAS_REDE.length, 'lojas na rede'], [CIDADES.length, 'cidades em SC'], [`${REDE.resposta_min} min`, 'para a loja responder, em média']]
+        .map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('');
+
+    $('cats').innerHTML = [['SUV', 'ri-car-line'], ['Sedã', 'ri-roadster-line'], ['Hatch', 'ri-taxi-line'], ['Picape', 'ri-truck-line'], ['Oportunidades', 'ri-price-tag-3-line']].map(([c, i]) => {
+        const n = c === 'Oportunidades' ? ANUNCIOS.filter((a) => a.preco < a.media * 0.98).length : ANUNCIOS.filter((a) => a.categoria === c).length;
+        const href = c === 'Oportunidades' ? 'busca.html?ordem=oportunidade' : `busca.html?categoria=${encodeURIComponent(c)}`;
+        return `<a href="${href}"><i class="${i}"></i><span>${c}<small>${n} anúncios</small></span></a>`;
+    }).join('');
+
+    const disponiveis = ANUNCIOS.filter((a) => a.status !== 'vendido');
+    $('destaques').innerHTML = disponiveis.filter((a) => a.destaque).slice(0, 8).map(cardAnuncio).join('');
+    $('oportunidades').innerHTML = [...disponiveis].sort((a, b) => a.preco / a.media - b.preco / b.media).slice(0, 4).map(cardAnuncio).join('');
+
+    $('grid-lojas').innerHTML = LOJAS_REDE.map((l) => `<a class="card-loja" href="loja.html?id=${l.id}">
+        <div class="avatar-loja">${iniciais(l.nome)}</div>
+        <b>${esc(l.nome)}</b>
+        <span style="color:var(--muted);font-size:14px">${esc(l.cidade)} - ${l.uf} · ${ANUNCIOS.filter((a) => a.loja === l.id).length} carros</span>
+        <span><span class="estrelas"><i class="ri-star-fill"></i> ${l.nota.toLocaleString('pt-BR')}</span> <small style="color:var(--muted)">(${l.avaliacoes})</small> ${l.verificada ? '<span class="selo verif"><i class="ri-shield-check-fill"></i> Verificada</span>' : ''}</span>
+    </a>`).join('');
+</script>
+</body>
+</html>

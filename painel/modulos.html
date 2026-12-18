@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-layout="vertical" data-bs-theme="light" data-sidebar-color="light" data-content-width="default" dir="ltr" data-sidebar="default" data-theme-colors="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Módulos e pacote · Painel da loja</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/arkanno-simbolo.svg">
+    <link rel="stylesheet" href="assets/css/bootstrap.css"><link rel="stylesheet" href="assets/css/icons.css"><link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/arkanno.css"><link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<script src="../assets/data.js"></script>
+<script src="../assets/charts.js"></script>
+<script src="assets/panel.js"></script>
+<script>
+    const el = painel({ ativo: 'modulos', titulo: 'Módulos e pacote', subtitulo: 'O que está ligado neste site. Cada central é um módulo, e o pacote define quais vêm juntos.' });
+    if (el) {
+        function render() {
+            const on = Store.modulos();
+            el.innerHTML = `
+            <div class="row g-4 mb-4">${PACOTES.map((p, i) => `<div class="col-lg-4"><div class="card h-100 ${p === LOJA.pacote ? 'border-primary' : ''}" style="${p === LOJA.pacote ? 'border-width:2px' : ''}"><div class="card-body">
+                <div class="d-flex justify-content-between align-items-center"><h5 class="mb-0">Pacote ${p}</h5>${p === LOJA.pacote ? '<span class="badge bg-primary">Seu pacote</span>' : ''}</div>
+                <p class="text-muted fs-13 mt-1">${['Para a loja que quer aparecer bem: site, estoque e o portal.', 'Para a loja com equipe: leads, WhatsApp com IA e app do vendedor.', 'Para a loja que investe em anúncio e quer medir tudo.'][i]}</p>
+                <ul class="fs-13 ps-3 mb-0">${MODULOS.filter((m) => m.pacotes[0] === p).map((m) => `<li>${esc(m.nome)}</li>`).join('')}</ul>
+                ${i ? `<div class="fs-12 text-muted mt-2">e tudo do pacote ${PACOTES[i - 1]}</div>` : ''}
+            </div></div></div>`).join('')}</div>
+            <div class="d-flex justify-content-between align-items-end mb-3"><div><h5 class="mb-0">Módulos</h5><div class="fs-13 text-muted">Só a equipe da Nonna liga e desliga módulos. Aqui, no protótipo, você pode testar.</div></div></div>
+            <div class="row g-3">${MODULOS.map((m) => `<div class="col-md-6 col-xl-4"><div class="mod-card ${on[m.key] ? '' : 'off'}">
+                <div class="d-flex gap-3 align-items-center"><span class="stat-icon bg-${on[m.key] ? 'primary' : 'secondary'}-subtle text-${on[m.key] ? 'primary' : 'secondary'}"><i class="${m.icon}"></i></span><div class="flex-grow-1"><div class="fw-semibold">${esc(m.nome)}</div><div class="fs-12 text-muted">${m.pacotes.join(' · ')}</div></div>
+                <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-mod="${m.key}" ${on[m.key] ? 'checked' : ''} ${['site'].includes(m.key) ? 'disabled' : ''}></div></div>
+                <div class="fs-13 text-muted">${esc(m.desc)}</div></div></div>`).join('')}
+                ${[['ri-shopping-bag-3-line', 'Loja virtual', 'Venda de produtos e serviços com pagamento online.'], ['ri-bank-card-line', 'Financiamento online', 'Simulação e pré-aprovação com bancos parceiros.'], ['ri-share-forward-line', 'Outros portais', 'Publicação automática em outros portais de veículos.']].map(([ic, t, d]) => `<div class="col-md-6 col-xl-4"><div class="mod-card off"><div class="d-flex gap-3 align-items-center"><span class="stat-icon bg-secondary-subtle text-secondary"><i class="${ic}"></i></span><div class="flex-grow-1"><div class="fw-semibold">${t}</div></div><span class="badge bg-light text-body">Em breve</span></div><div class="fs-13 text-muted">${d}</div></div></div>`).join('')}
+            </div>`;
+            el.querySelectorAll('[data-mod]').forEach((c) => c.onchange = () => { Store.ligarModulo(c.dataset.mod, c.checked); avisar(c.checked ? 'Módulo ligado. O menu já mostra a central.' : 'Módulo desligado. A central aparece com cadeado no menu, e os dados continuam guardados.', 4000); setTimeout(() => location.reload(), 700); });
+        }
+        render();
+    }
+</script>
+</body>
+</html>

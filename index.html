@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VitrineMob · Protótipo navegável</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="painel/assets/css/icons.css">
+    <style>
+        :root { --ink: #17123a; --brand: #ff6a2c; --muted: #6b6785; --border: #e6e3f0; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Outfit', system-ui, sans-serif; color: #1f1b33; background: #f5f4fa; -webkit-font-smoothing: antialiased; }
+        a { color: inherit; text-decoration: none; }
+        .wrap { width: min(1180px, 100% - 40px); margin: auto; }
+        header { background: radial-gradient(900px 420px at 85% 0%, #4b3aa8 0%, transparent 60%), var(--ink); color: #fff; padding: 34px 0 120px; }
+        .marca { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 24px; }
+        .marca span.m { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, var(--brand), #ff9a3d); display: grid; place-items: center; font-size: 21px; }
+        .marca b { color: var(--brand); }
+        .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .aviso { font-size: 13px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); padding: 6px 12px; border-radius: 99px; color: #d6d2ee; }
+        h1 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.08; letter-spacing: -1.2px; margin: 56px 0 18px; max-width: 860px; }
+        h1 em { font-style: normal; color: var(--brand); }
+        header p { font-size: 19px; color: #d6d2ee; max-width: 720px; line-height: 1.6; margin: 0; }
+        .portas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: -80px; }
+        .porta { background: #fff; border-radius: 22px; padding: 26px; box-shadow: 0 18px 40px rgba(23,18,58,.1); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; transition: .2s; }
+        .porta:hover { transform: translateY(-4px); border-color: var(--brand); }
+        .porta .ic { width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; font-size: 26px; color: #fff; }
+        .porta h2 { margin: 6px 0 0; font-size: 21px; }
+        .porta p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; flex: 1; }
+        .porta .ir { color: var(--brand); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .porta small { color: var(--muted); font-size: 12px; }
+        section { padding: 60px 0 0; }
+        h3 { font-size: 28px; letter-spacing: -.5px; margin: 0 0 8px; }
+        .sub { color: var(--muted); margin: 0 0 26px; }
+        .fluxo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; background: #fff; border-radius: 22px; border: 1px solid var(--border); overflow: hidden; }
+        .passo { padding: 22px; border-right: 1px solid var(--border); position: relative; }
+        .passo:last-child { border-right: 0; }
+        .passo .n { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+        .passo b { display: block; margin: 12px 0 6px; }
+        .passo p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+        .passo a { color: var(--brand); font-weight: 600; font-size: 14px; display: inline-block; margin-top: 8px; }
+        .modulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+        .mod { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: flex; gap: 14px; }
+        .mod i { font-size: 24px; color: #5b3fd1; }
+        .mod b { display: block; }
+        .mod span { color: var(--muted); font-size: 14px; }
+        .mod a { color: #5b3fd1; font-size: 13px; font-weight: 600; }
+        .principios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .pri { background: var(--ink); color: #fff; border-radius: 18px; padding: 22px; }
+        .pri i { color: var(--brand); font-size: 26px; }
+        .pri b { display: block; margin: 10px 0 6px; font-size: 17px; }
+        .pri p { margin: 0; color: #c9c5dc; font-size: 14px; line-height: 1.5; }
+        footer { padding: 50px 0 40px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+        footer img { height: 26px; }
+        footer button { border: 1px solid var(--border); background: #fff; border-radius: 10px; padding: 8px 14px; cursor: pointer; font: inherit; }
+        @media (max-width: 980px) { .portas, .principios { grid-template-columns: 1fr 1fr; } .fluxo { grid-template-columns: 1fr; } .passo { border-right: 0; border-bottom: 1px solid var(--border); } }
+        @media (max-width: 620px) { .portas, .principios { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<header><div class="wrap">
+    <div class="topo">
+        <div class="marca"><span class="m"><i class="ri-car-fill"></i></span><span>vitrine<b>mob</b></span></div>
+        <span class="aviso"><i class="ri-information-line"></i> Protótipo navegável · loja, pessoas e números fictícios</span>
+    </div>
+    <h1>A ferramenta de <em>vendas, tráfego e inteligência</em> da loja de veículos.</h1>
+    <p>Cada loja tem o próprio site, com o próprio domínio. O painel do site junta leads, WhatsApp, campanhas e dados de mercado. O portal VitrineMob leva mais compradores, e todo contato vai direto para a loja.</p>
+</div></header>
+
+<div class="wrap">
+    <div class="portas">
+        <a class="porta" href="loja/index.html"><div class="ic" style="background:#e63b2e"><i class="ri-global-line"></i></div><h2>Site da loja</h2><p>O site da Garagem Prime, com domínio próprio. Estoque, ficha do carro e WhatsApp que vira lead.</p><small>garagemprime.com.br</small><span class="ir">Abrir o site <i class="ri-arrow-right-line"></i></span></a>
+        <a class="porta" href="painel/index.html"><div class="ic" style="background:#5b3fd1"><i class="ri-dashboard-3-line"></i></div><h2>Painel da loja</h2><p>As centrais de Performance, Comércio e Campanhas, o WhatsApp com IA, análise de atendimento e mercado.</p><small>garagemprime.com.br/painel</small><span class="ir">Abrir o painel <i class="ri-arrow-right-line"></i></span></a>
+        <a class="porta" href="portal/index.html"><div class="ic" style="background:var(--brand)"><i class="ri-store-2-line"></i></div><h2>Portal VitrineMob</h2><p>O estoque de todas as lojas num lugar só, com busca em texto livre e preço comparado com a região.</p><small>vitrinemob.com.br</small><span class="ir">Abrir o portal <i class="ri-arrow-right-line"></i></span></a>
+        <a class="porta" href="app/index.html"><div class="ic" style="background:#0aa06e"><i class="ri-smartphone-line"></i></div><h2>App do vendedor</h2><p>Aviso de lead novo no celular, resposta sugerida pela IA, estoque e agenda na mão.</p><small>app da equipe</small><span class="ir">Abrir o app <i class="ri-arrow-right-line"></i></span></a>
+    </div>
+
+    <section>
+        <h3>Um roteiro para a demonstração</h3>
+        <p class="sub">Os quatro lados usam os mesmos dados. O que acontece num aparece no outro.</p>
+        <div class="fluxo">
+            <div class="passo"><span class="n">1</span><b>O comprador busca</b><p>No portal, escreve “SUV automático até 150 mil” e compara o preço com a região.</p><a href="portal/busca.html?q=SUV%20autom%C3%A1tico%20at%C3%A9%20150%20mil">Fazer a busca</a></div>
+            <div class="passo"><span class="n">2</span><b>Fala com a loja</b><p>No anúncio da Garagem Prime, manda a mensagem. O lead vai para o painel da loja, não para o portal.</p><a href="portal/veiculo.html?uid=gp-3">Abrir um anúncio</a></div>
+            <div class="passo"><span class="n">3</span><b>O vendedor é avisado</b><p>No app, chega a notificação. A IA sugere a resposta com o carro certo.</p><a href="app/index.html">Abrir o app</a></div>
+            <div class="passo"><span class="n">4</span><b>O gestor acompanha</b><p>Na Central de Comércio, o lead anda pelo funil até a venda, com a origem de cada um.</p><a href="painel/comercio.html">Ver o funil</a></div>
+            <div class="passo"><span class="n">5</span><b>O dono vê o resultado</b><p>A Central de Performance mostra vendas, custo por venda e onde a loja perde negócio.</p><a href="painel/index.html">Ver a performance</a></div>
+        </div>
+    </section>
+
+    <section>
+        <h3>Módulos do painel</h3>
+        <p class="sub">Cada central é um módulo, liberado pelo pacote da loja. Tudo roda dentro do site do cliente.</p>
+        <div class="modulos">
+            <div class="mod"><i class="ri-dashboard-3-line"></i><div><b>Central de Performance</b><span>Vendas, faturamento, funil e retorno por canal.</span><br><a href="painel/index.html">Abrir</a></div></div>
+            <div class="mod"><i class="ri-funds-line"></i><div><b>Central de Comércio</b><span>Todos os leads num funil, com distribuição para a equipe.</span><br><a href="painel/comercio.html">Abrir</a></div></div>
+            <div class="mod"><i class="ri-whatsapp-line"></i><div><b>WhatsApp assistido</b><span>Caixa da loja com respostas sugeridas pela IA.</span><br><a href="painel/whatsapp.html">Abrir</a></div></div>
+            <div class="mod"><i class="ri-chat-check-line"></i><div><b>Análise de atendimento</b><span>Nota por vendedor e as vendas que escaparam.</span><br><a href="painel/analise.html">Abrir</a></div></div>
+            <div class="mod"><i class="ri-megaphone-line"></i><div><b>Central de Campanhas</b><span>Meta e Google medidos até a venda, com sugestões da IA.</span><br><a href="painel/campanhas.html">Abrir</a></div></div>
+            <div class="mod"><i class="ri-route-line"></i><div><b>Rastreamento</b><span>Links e cliques rastreados, venda enviada de volta aos anúncios.</span><br><a href="painel/rastreamento.html">Abrir</a></div></div>
+            <div class="mod"><i class="ri-line-chart-line"></i><div><b>Inteligência de mercado</b><span>Preço contra a região, carros parados e o que falta no estoque.</span><br><a href="painel/mercado.html">Abrir</a></div></div>
+            <div class="mod"><i class="ri-store-2-line"></i><div><b>No VitrineMob</b><span>Desempenho dos anúncios no portal e destaques.</span><br><a href="painel/portal.html">Abrir</a></div></div>
+            <div class="mod"><i class="ri-car-line"></i><div><b>Estoque</b><span>Cadastro rápido pela placa, fotos e publicação.</span><br><a href="painel/veiculos.html">Abrir</a></div></div>
+            <div class="mod"><i class="ri-apps-2-line"></i><div><b>Módulos e pacote</b><span>Liga e desliga cada central para ver o painel mudar.</span><br><a href="painel/modulos.html">Abrir</a></div></div>
+        </div>
+    </section>
+
+    <section>
+        <h3>O que não muda</h3>
+        <p class="sub">Os princípios que separam o VitrineMob de mais um portal.</p>
+        <div class="principios">
+            <div class="pri"><i class="ri-shield-user-line"></i><b>Os dados são da loja</b><p>Leads, conversas e vendas ficam no site da loja. O portal não guarda nem revende contatos.</p></div>
+            <div class="pri"><i class="ri-global-line"></i><b>Domínio próprio</b><p>A loja não aluga uma vitrine: tem o próprio site, que alimenta o portal sozinho.</p></div>
+            <div class="pri"><i class="ri-bar-chart-grouped-line"></i><b>Medido até a venda</b><p>Cada lead carrega a origem, e a venda volta para o Meta e o Google para os anúncios aprenderem.</p></div>
+        </div>
+    </section>
+
+    <footer>
+        <span><img src="painel/assets/img/arkanno-horizontal-fundo-claro.svg" alt="Arkanno CMS" style="vertical-align:middle"> &nbsp;Feito no Arkanno CMS · Nonna Agência Digital</span>
+        <button type="button" id="reset"><i class="ri-restart-line"></i> Restaurar os dados do protótipo</button>
+    </footer>
+</div>
+<script src="assets/data.js"></script>
+<script>
+    document.getElementById('reset').onclick = () => { if (confirm('Voltar todos os dados ao início do protótipo?')) { Store.reset(); localStorage.removeItem('vm-destaques'); alert('Dados restaurados.'); } };
+</script>
+</body>
+</html>

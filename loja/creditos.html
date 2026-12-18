@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Créditos das fotos · Garagem Prime</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="../painel/assets/css/icons.css">
+    <link rel="stylesheet" href="site.css">
+</head>
+<body data-page="creditos">
+
+<div class="page-head">
+    <div class="wrap"><div class="crumbs"><a href="index.html">Início</a> › Créditos das fotos</div><h1>Créditos das fotos</h1></div>
+</div>
+
+<div class="wrap" style="padding:40px 0 80px">
+    <p>As fotos deste protótipo são ilustrativas, de licença livre, do <a href="https://commons.wikimedia.org" style="color:var(--accent)">Wikimedia Commons</a>. No site real, entram as fotos do estoque da loja.</p>
+    <table class="table-specs" id="lista"></table>
+</div>
+
+<script src="../assets/data.js"></script>
+<script src="creditos.js"></script>
+<script src="site.js"></script>
+<script>
+    document.getElementById('lista').innerHTML = Object.entries(CREDITOS).map(([arq, c]) => `<tr>
+        <td><img src="../assets/img/${esc(arq)}" alt="" style="width:120px;border-radius:8px"></td>
+        <td><a href="${esc(c.fonte)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(c.titulo)}</a><br><span class="crumbs">${esc(c.autor || 'Autor não informado')} · ${esc(c.licenca)}</span></td></tr>`).join('');
+</script>
+</body>
+</html>
